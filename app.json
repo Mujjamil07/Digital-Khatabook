@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Digital Khatabook",
+    "slug": "project",
+    "version": "1.0.0",
+    "sdkVersion": "53.0.0",
+    "experiments": {
+      "turboModules": false,
+      "typedRoutes": false
+    },
+    "jsEngine": "hermes",
+    "newArchEnabled": false,
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "d45490ae-9c1d-45ef-88d5-8c24c6bafe02"
+      }
+    }
+  }
+}

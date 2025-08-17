@@ -1,0 +1,37 @@
+<svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+  <!-- Transparent background - no white fill -->
+  
+  <!-- Blue ledger folder -->
+  <rect x="2" y="6" width="28" height="22" rx="2" ry="2" fill="#3b82f6" stroke="#1e40af" stroke-width="0.6"/>
+  
+  <!-- Light blue inner -->
+  <rect x="3" y="7" width="26" height="20" rx="1.6" ry="1.6" fill="#93c5fd"/>
+  
+  <!-- White ledger page -->
+  <rect x="4" y="5" width="24" height="18" rx="1" ry="1" fill="#f8fafc" stroke="#374151" stroke-width="0.6"/>
+  
+  <!-- Black binding -->
+  <rect x="4" y="5" width="3" height="18" rx="1" ry="1" fill="#1f2937"/>
+  
+  <!-- Green and red sections -->
+  <rect x="7" y="6" width="6" height="1.6" rx="0.4" ry="0.4" fill="#10b981"/>
+  <rect x="21" y="6" width="6" height="1.6" rx="0.4" ry="0.4" fill="#ef4444"/>
+  
+  <!-- Ledger lines -->
+  <line x1="8" y1="10" x2="16" y2="10" stroke="#374151" stroke-width="0.4"/>
+  <line x1="8" y1="12" x2="15" y2="12" stroke="#374151" stroke-width="0.4"/>
+  <line x1="8" y1="14" x2="17" y2="14" stroke="#374151" stroke-width="0.4"/>
+  
+  <line x1="22" y1="10" x2="27" y2="10" stroke="#374151" stroke-width="0.4"/>
+  <line x1="22" y1="12" x2="26" y2="12" stroke="#374151" stroke-width="0.4"/>
+  <line x1="22" y1="14" x2="27.6" y2="14" stroke="#374151" stroke-width="0.4"/>
+  
+  <!-- Center line -->
+  <line x1="18" y1="6" x2="18" y2="22" stroke="#374151" stroke-width="0.4"/>
+  
+  <!-- Yellow dollar coin -->
+  <circle cx="16" cy="4" r="4" fill="#fbbf24" stroke="#374151" stroke-width="0.6"/>
+  
+  <!-- Dollar sign -->
+  <text x="16" y="5.6" font-family="Arial, sans-serif" font-size="4" font-weight="bold" fill="#374151" text-anchor="middle">$</text>
+</svg>

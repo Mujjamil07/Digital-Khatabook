@@ -1,0 +1,100 @@
+<svg width="1284" height="2778" viewBox="0 0 1284 2778" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background gradient -->
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4F46E5;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#7C3AED;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#3B82F6;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="bookGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#F8FAFC;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="coinGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FCD34D;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#F59E0B;stop-opacity:1" />
+    </linearGradient>
+    <radialGradient id="glowGradient" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:0.3" />
+      <stop offset="100%" style="stop-color:#FFFFFF;stop-opacity:0" />
+    </radialGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="1284" height="2778" fill="url(#bgGradient)"/>
+  
+  <!-- Glow effect -->
+  <ellipse cx="642" cy="1389" rx="400" ry="300" fill="url(#glowGradient)"/>
+  
+  <!-- Main content container -->
+  <g transform="translate(642, 1389)">
+    <!-- Book/Ledger (centered) -->
+    <rect x="-200" y="-250" width="400" height="500" rx="25" fill="url(#bookGradient)" stroke="#E2E8F0" stroke-width="6"/>
+    
+    <!-- Book spine -->
+    <rect x="-200" y="-250" width="50" height="500" rx="25" fill="#E2E8F0"/>
+    
+    <!-- Book lines (ledger lines) -->
+    <line x1="-120" y1="-150" x2="170" y2="-150" stroke="#94A3B8" stroke-width="4"/>
+    <line x1="-120" y1="-100" x2="170" y2="-100" stroke="#94A3B8" stroke-width="4"/>
+    <line x1="-120" y1="-50" x2="170" y2="-50" stroke="#94A3B8" stroke-width="4"/>
+    <line x1="-120" y1="0" x2="170" y2="0" stroke="#94A3B8" stroke-width="4"/>
+    <line x1="-120" y1="50" x2="170" y2="50" stroke="#94A3B8" stroke-width="4"/>
+    <line x1="-120" y1="100" x2="170" y2="100" stroke="#94A3B8" stroke-width="4"/>
+    <line x1="-120" y1="150" x2="170" y2="150" stroke="#94A3B8" stroke-width="4"/>
+    
+    <!-- Vertical line for columns -->
+    <line x1="25" y1="-180" x2="25" y2="180" stroke="#CBD5E1" stroke-width="3"/>
+    
+    <!-- Rupee symbols and numbers -->
+    <text x="-80" y="-115" font-family="Arial, sans-serif" font-size="32" font-weight="bold" fill="#059669">₹</text>
+    <text x="60" y="-115" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#DC2626">-₹</text>
+    
+    <text x="-80" y="-70" font-family="Arial, sans-serif" font-size="24" fill="#374151">1000</text>
+    <text x="60" y="-70" font-family="Arial, sans-serif" font-size="24" fill="#374151">500</text>
+    <text x="-80" y="-20" font-family="Arial, sans-serif" font-size="24" fill="#374151">2500</text>
+    <text x="60" y="-20" font-family="Arial, sans-serif" font-size="24" fill="#374151">800</text>
+    
+    <!-- Coin stack -->
+    <ellipse cx="300" cy="0" rx="60" ry="16" fill="url(#coinGradient)" stroke="#D97706" stroke-width="3"/>
+    <ellipse cx="300" cy="-15" rx="60" ry="16" fill="url(#coinGradient)" stroke="#D97706" stroke-width="3"/>
+    <ellipse cx="300" cy="-30" rx="60" ry="16" fill="url(#coinGradient)" stroke="#D97706" stroke-width="3"/>
+    <ellipse cx="300" cy="-45" rx="60" ry="16" fill="url(#coinGradient)" stroke="#D97706" stroke-width="3"/>
+    
+    <!-- Rupee symbol on coin -->
+    <text x="285" y="-15" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#92400E">₹</text>
+    
+    <!-- Calculator -->
+    <rect x="250" y="100" width="120" height="140" rx="12" fill="#1F2937" stroke="#374151" stroke-width="3"/>
+    
+    <!-- Calculator screen -->
+    <rect x="265" y="120" width="90" height="30" rx="6" fill="#065F46"/>
+    <text x="275" y="140" font-family="monospace" font-size="16" fill="#10B981">123.45</text>
+    
+    <!-- Calculator buttons -->
+    <circle cx="280" cy="175" r="8" fill="#6B7280"/>
+    <circle cx="310" cy="175" r="8" fill="#6B7280"/>
+    <circle cx="340" cy="175" r="8" fill="#6B7280"/>
+    <circle cx="280" cy="205" r="8" fill="#6B7280"/>
+    <circle cx="310" cy="205" r="8" fill="#6B7280"/>
+    <circle cx="340" cy="205" r="8" fill="#6B7280"/>
+    <circle cx="280" cy="235" r="8" fill="#6B7280"/>
+    <circle cx="310" cy="235" r="8" fill="#6B7280"/>
+    <circle cx="340" cy="235" r="8" fill="#EF4444"/>
+  </g>
+  
+  <!-- App title (positioned below the main content) -->
+  <text x="642" y="1800" font-family="Arial, sans-serif" font-size="120" font-weight="bold" fill="#FFFFFF" text-anchor="middle">खाता</text>
+  <text x="642" y="1950" font-family="Arial, sans-serif" font-size="80" font-weight="normal" fill="#E2E8F0" text-anchor="middle">BOOK</text>
+  
+  <!-- Subtitle -->
+  <text x="642" y="2100" font-family="Arial, sans-serif" font-size="36" fill="#CBD5E1" text-anchor="middle">Digital Ledger for Modern Business</text>
+  
+  <!-- Decorative elements -->
+  <circle cx="200" cy="800" r="4" fill="#FFFFFF" opacity="0.6"/>
+  <circle cx="1084" cy="1200" r="6" fill="#FFFFFF" opacity="0.4"/>
+  <circle cx="150" cy="1800" r="3" fill="#FFFFFF" opacity="0.5"/>
+  <circle cx="1134" cy="2200" r="5" fill="#FFFFFF" opacity="0.3"/>
+  <circle cx="300" cy="2400" r="4" fill="#FFFFFF" opacity="0.4"/>
+  <circle cx="984" cy="600" r="3" fill="#FFFFFF" opacity="0.6"/>
+</svg>
