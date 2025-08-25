@@ -133,3 +133,9 @@ null.txt
 *.zip
 *.rar
 *.7z
+
+# Large files and installers
+node-v20.18.0-win-x64/
+*.msi
+*.exe
+project-khatabook.zip
