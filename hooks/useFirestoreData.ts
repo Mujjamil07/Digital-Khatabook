@@ -53,8 +53,10 @@ export const useFirestoreData = (user: User | null, businessId?: string) => {
           id: doc.id
         })) as Customer[];
         
+        console.log('🔍 DEBUG: Customers snapshot received:', customersData.length, 'customers');
         setCustomers(customersData);
       } catch (error) {
+        console.error('🔍 DEBUG: Error in customers snapshot:', error);
         // Silent error handling for customers loading
         setCustomers([]);
       }
@@ -74,9 +76,11 @@ export const useFirestoreData = (user: User | null, businessId?: string) => {
           id: doc.id
         })) as Transaction[];
         
+        console.log('🔍 DEBUG: Transactions snapshot received:', transactionsData.length, 'transactions');
         setTransactions(transactionsData);
         setLoading(false);
       } catch (error) {
+        console.error('🔍 DEBUG: Error in transactions snapshot:', error);
         // Silent error handling for transactions loading
         setTransactions([]);
         setLoading(false);
@@ -293,25 +297,31 @@ export const useFirestoreData = (user: User | null, businessId?: string) => {
 
   const deleteTransaction = async (transactionId: string) => {
     try {
+      console.log('🔍 DEBUG: deleteTransaction called with ID:', transactionId);
+      console.log('🔍 DEBUG: Current transactions count:', transactions.length);
+      console.log('🔍 DEBUG: Firebase db object:', db ? 'Initialized' : 'Not initialized');
+      
       const transaction = transactions.find(t => t.id === transactionId);
       if (!transaction) {
+        console.log('🔍 DEBUG: Transaction not found');
         return { success: false, error: 'Transaction not found' };
       }
 
-      // Update customer balance (reverse the transaction)
-      const customer = customers.find(c => c.id === transaction.customerId);
-      if (customer) {
-        const balanceChange = transaction.type === 'credit' ? -transaction.amount : transaction.amount;
-        const newBalance = (customer.balance || 0) + balanceChange;
-        await updateCustomerBalance(transaction.customerId, newBalance);
-      }
+      console.log('🔍 DEBUG: Found transaction:', transaction);
+      console.log('🔍 DEBUG: About to delete from Firestore...');
 
-      // Delete transaction
+      // Delete transaction first
       await deleteDoc(doc(db, 'transactions', transactionId));
+      console.log('🔍 DEBUG: Transaction deleted from database');
 
       return { success: true };
     } catch (error: any) {
-      // Silent error handling for transaction deletion
+      console.error('🔍 DEBUG: deleteTransaction error:', error);
+      console.error('🔍 DEBUG: Error details:', {
+        message: error.message,
+        code: error.code,
+        stack: error.stack
+      });
       return { success: false, error: error.message };
     }
   };
@@ -329,8 +339,14 @@ export const useFirestoreData = (user: User | null, businessId?: string) => {
 
   const deleteCustomer = async (customerId: string) => {
     try {
+      console.log('🔍 DEBUG: deleteCustomer called with ID:', customerId);
+      console.log('🔍 DEBUG: Current customers count:', customers.length);
+      console.log('🔍 DEBUG: Current transactions count:', transactions.length);
+      
       // Delete all transactions for this customer
       const customerTransactions = transactions.filter(t => t.customerId === customerId);
+      console.log('🔍 DEBUG: Found customer transactions:', customerTransactions.length);
+      
       const deletePromises = customerTransactions.map(transaction => 
         deleteDoc(doc(db, 'transactions', transaction.id))
       );
@@ -338,11 +354,18 @@ export const useFirestoreData = (user: User | null, businessId?: string) => {
       // Delete customer
       deletePromises.push(deleteDoc(doc(db, 'customers', customerId)));
       
+      console.log('🔍 DEBUG: About to delete from Firestore...');
       await Promise.all(deletePromises);
+      console.log('🔍 DEBUG: Customer and transactions deleted from database');
 
       return { success: true };
     } catch (error: any) {
-      // Silent error handling for customer deletion
+      console.error('🔍 DEBUG: deleteCustomer error:', error);
+      console.error('🔍 DEBUG: Error details:', {
+        message: error.message,
+        code: error.code,
+        stack: error.stack
+      });
       return { success: false, error: error.message };
     }
   };

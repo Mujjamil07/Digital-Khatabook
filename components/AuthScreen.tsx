@@ -115,12 +115,13 @@ const AuthScreen: React.FC = () => {
       return;
     }
 
+    setLoading(true);
     try {
       const result = await resetPassword(email.trim());
       if (result.success) {
         Alert.alert(
           '✅ Password Reset',
-          'Password reset email sent successfully! Please check your inbox.'
+          'Password reset email sent successfully! Please check your inbox and spam folder.'
         );
       } else {
         let errorMessage = 'Failed to send password reset email.';
@@ -138,7 +139,10 @@ const AuthScreen: React.FC = () => {
         Alert.alert('❌ Password Reset Failed', errorMessage);
       }
     } catch (error: any) {
-      Alert.alert('❌ Error', error.message || 'Failed to send password reset email');
+      console.error('Password reset error:', error);
+      Alert.alert('❌ Error', 'Failed to send password reset email. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -326,9 +330,13 @@ const AuthScreen: React.FC = () => {
               )}
 
               {isLogin && (
-                <TouchableOpacity onPress={handleForgotPassword} style={styles.forgotPassword}>
-                  <Text style={[styles.forgotPasswordText, { color: '#10B981' }]}>
-                    Forgot Password?
+                <TouchableOpacity 
+                  onPress={handleForgotPassword} 
+                  style={[styles.forgotPassword, loading && styles.forgotPasswordDisabled]}
+                  disabled={loading}
+                >
+                  <Text style={[styles.forgotPasswordText, { color: loading ? '#9CA3AF' : '#10B981' }]}>
+                    {loading ? 'Sending...' : 'Forgot Password?'}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -459,6 +467,9 @@ const styles = StyleSheet.create({
   forgotPassword: {
     alignSelf: 'flex-end',
     marginBottom: 24,
+  },
+  forgotPasswordDisabled: {
+    opacity: 0.6,
   },
   forgotPasswordText: {
     fontSize: 14,

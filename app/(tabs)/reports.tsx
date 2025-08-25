@@ -20,6 +20,8 @@ import { useBusiness } from '@/hooks/useBusiness';
 import { useFirestoreData } from '@/hooks/useFirestoreData';
 import { useTheme } from '@/hooks/useTheme';
 import BusinessHeader from '@/components/BusinessHeader';
+import PeriodicReportModal from '@/components/PeriodicReportModal';
+import Calendar from '@/components/Calendar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -48,9 +50,14 @@ export default function ReportsScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedQuickFilter, setSelectedQuickFilter] = useState('');
   
+  // Date picker states
+  const [showFromDatePicker, setShowFromDatePicker] = useState(false);
+  const [showToDatePicker, setShowToDatePicker] = useState(false);
+  
   // Shared functionality states
   const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [showShareExportModal, setShowShareExportModal] = useState(false);
+  const [showPeriodicReportModal, setShowPeriodicReportModal] = useState(false);
   const [selectedFormat, setSelectedFormat] = useState<'csv' | 'pdf' | 'excel'>('csv');
   
   const styles = getStyles(isDarkMode);
@@ -58,6 +65,13 @@ export default function ReportsScreen() {
   // Load last backup time on component mount
   useEffect(() => {
     loadLastBackupTime();
+  }, []);
+
+  // Reset dates to current date when screen focuses
+  useEffect(() => {
+    const today = new Date().toISOString().split('T')[0];
+    setFromDate(today);
+    setToDate(today);
   }, []);
 
   // Track real-time data updates
@@ -318,7 +332,7 @@ export default function ReportsScreen() {
       <html>
       <head>
         <meta charset="utf-8">
-        <title>Khatabook Backup Report</title>
+        <title>${businessName} - Business Report</title>
         <style>
           body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -444,24 +458,25 @@ export default function ReportsScreen() {
       </head>
       <body>
         <div class="header">
-          <h1>📊 KHATABOOK BACKUP REPORT</h1>
-          <p>Business: ${businessName} | Generated: ${now.toLocaleDateString('en-IN')} at ${now.toLocaleTimeString('en-IN')}</p>
+          <h1>📊 ${businessName.toUpperCase()} - BUSINESS REPORT</h1>
+          <p>Generated: ${now.toLocaleDateString('en-IN')} at ${now.toLocaleTimeString('en-IN')}</p>
+          <p style="font-size: 14px; opacity: 0.8; margin-top: 5px;">Powered by Digital Khatabook</p>
         </div>
         
         <div class="summary-section">
           <h2>💰 BUSINESS SUMMARY</h2>
           <div class="summary-grid">
             <div class="summary-card">
-              <h3>Total Credit</h3>
-              <div class="amount credit">₹${totalCredit.toFixed(0)}</div>
-            </div>
-            <div class="summary-card">
-              <h3>Total Debit</h3>
+              <h3>Total Give</h3>
               <div class="amount debit">₹${totalDebit.toFixed(0)}</div>
             </div>
             <div class="summary-card">
+              <h3>Total Got</h3>
+              <div class="amount credit">₹${totalCredit.toFixed(0)}</div>
+            </div>
+            <div class="summary-card">
               <h3>Net Balance</h3>
-              <div class="amount balance">₹${Math.abs(netBalance).toFixed(0)} ${netBalance >= 0 ? '(Credit)' : '(Debit)'}</div>
+              <div class="amount balance">₹${Math.abs(netBalance).toFixed(0)} ${netBalance >= 0 ? '(Got)' : '(Give)'}</div>
             </div>
             <div class="summary-card">
               <h3>Total Customers</h3>
@@ -487,7 +502,7 @@ export default function ReportsScreen() {
                 <div class="customer-name">${index + 1}. ${customer.name}</div>
                 <div class="customer-details">
                   Phone: ${customer.phone || 'N/A'}<br>
-                  Balance: ₹${Math.abs(balance).toFixed(0)} <span class="${balance >= 0 ? 'positive' : 'negative'}">${balance >= 0 ? '(Credit)' : '(Debit)'}</span><br>
+                  Balance: ₹${Math.abs(balance).toFixed(0)} <span class="${balance >= 0 ? 'positive' : 'negative'}">${balance >= 0 ? '(Got)' : '(Give)'}</span><br>
                   Transactions: ${customerTransactions.length}
                 </div>
               </div>
@@ -504,15 +519,17 @@ export default function ReportsScreen() {
               const customer = customers.find(c => c.id === transaction.customerId);
               const customerName = customer ? customer.name : 'Unknown Customer';
               const date = new Date(transaction.date || transaction.createdAt).toLocaleDateString('en-IN');
-              const type = transaction.type === 'credit' ? 'GAVE' : 'RECEIVED';
+              const type = transaction.type === 'credit' ? 'YOU GOT' : 'YOU GAVE';
               const quantity = transaction.quantity || 1;
               const totalAmount = transaction.amount * quantity;
+              
+              const typeColor = transaction.type === 'credit' ? '#10B981' : '#EF4444';
               
               return `
                 <div class="transaction-item">
                   <div class="transaction-header">${index + 1}. ${date} - ${customerName}</div>
                   <div class="transaction-details">
-                    ${type}: ₹${transaction.amount} x ${quantity} = ₹${totalAmount.toFixed(0)}<br>
+                    <span style="color: ${typeColor}; font-weight: bold;">${type}</span>: ₹${transaction.amount} x ${quantity} = <span style="color: ${typeColor}; font-weight: bold;">₹${totalAmount.toFixed(0)}</span><br>
                     ${transaction.description ? `Note: ${transaction.description}` : ''}
                   </div>
                 </div>
@@ -762,24 +779,25 @@ export default function ReportsScreen() {
       </head>
       <body>
         <div class="header">
-          <h1>📱 KHATABOOK OFFLINE DATA</h1>
-          <p>Business: ${businessName} | Downloaded: ${now.toLocaleDateString('en-IN')} at ${now.toLocaleTimeString('en-IN')}</p>
+          <h1>📱 ${businessName.toUpperCase()} - OFFLINE DATA</h1>
+          <p>Downloaded: ${now.toLocaleDateString('en-IN')} at ${now.toLocaleTimeString('en-IN')}</p>
+          <p style="font-size: 14px; opacity: 0.8; margin-top: 5px;">Powered by Digital Khatabook</p>
         </div>
         
         <div class="summary-section">
           <h2>💰 BUSINESS SUMMARY</h2>
           <div class="summary-grid">
             <div class="summary-card">
-              <h3>Total Credit</h3>
-              <div class="amount credit">₹${totalCredit.toFixed(0)}</div>
-            </div>
-            <div class="summary-card">
-              <h3>Total Debit</h3>
+              <h3>Total Give</h3>
               <div class="amount debit">₹${totalDebit.toFixed(0)}</div>
             </div>
             <div class="summary-card">
+              <h3>Total Got</h3>
+              <div class="amount credit">₹${totalCredit.toFixed(0)}</div>
+            </div>
+            <div class="summary-card">
               <h3>Net Balance</h3>
-              <div class="amount balance">₹${Math.abs(netBalance).toFixed(0)} ${netBalance >= 0 ? '(Credit)' : '(Debit)'}</div>
+              <div class="amount balance">₹${Math.abs(netBalance).toFixed(0)} ${netBalance >= 0 ? '(Got)' : '(Give)'}</div>
             </div>
             <div class="summary-card">
               <h3>Total Customers</h3>
@@ -805,7 +823,7 @@ export default function ReportsScreen() {
                 <div class="customer-name">${index + 1}. ${customer.name}</div>
                 <div class="customer-details">
                   Phone: ${customer.phone || 'N/A'}<br>
-                  Balance: ₹${Math.abs(balance).toFixed(0)} <span class="${balance >= 0 ? 'positive' : 'negative'}">${balance >= 0 ? '(Credit)' : '(Debit)'}</span><br>
+                  Balance: ₹${Math.abs(balance).toFixed(0)} <span class="${balance >= 0 ? 'positive' : 'negative'}">${balance >= 0 ? '(Got)' : '(Give)'}</span><br>
                   Total Transactions: ${customerTransactions.length}<br>
                   Created: ${new Date(customer.createdAt).toLocaleDateString('en-IN')}
                 </div>
@@ -823,15 +841,17 @@ export default function ReportsScreen() {
               const customerName = customer ? customer.name : 'Unknown Customer';
               const date = new Date(transaction.date || transaction.createdAt).toLocaleDateString('en-IN');
               const time = new Date(transaction.date || transaction.createdAt).toLocaleTimeString('en-IN');
-              const type = transaction.type === 'credit' ? 'GAVE' : 'RECEIVED';
+              const type = transaction.type === 'credit' ? 'YOU GOT' : 'YOU GAVE';
               const quantity = transaction.quantity || 1;
               const totalAmount = transaction.amount * quantity;
+              
+              const typeColor = transaction.type === 'credit' ? '#10B981' : '#EF4444';
               
               return `
                 <div class="transaction-item">
                   <div class="transaction-header">${index + 1}. ${date} ${time} - ${customerName}</div>
                   <div class="transaction-details">
-                    ${type}: ₹${transaction.amount} x ${quantity} = ₹${totalAmount.toFixed(0)}<br>
+                    <span style="color: ${typeColor}; font-weight: bold;">${type}</span>: ₹${transaction.amount} x ${quantity} = <span style="color: ${typeColor}; font-weight: bold;">₹${totalAmount.toFixed(0)}</span><br>
                     ${transaction.description ? `Note: ${transaction.description}` : ''}
                   </div>
                 </div>
@@ -917,6 +937,10 @@ export default function ReportsScreen() {
     }
     
     return true;
+  }).sort((a, b) => {
+    const dateA = new Date(a.date || a.createdAt).getTime();
+    const dateB = new Date(b.date || b.createdAt).getTime();
+    return dateB - dateA; // Latest first
   });
 
   const handleQuickFilter = (filter: string) => {
@@ -1065,7 +1089,7 @@ export default function ReportsScreen() {
           ? bal + transaction.amount 
           : bal - transaction.amount;
       }, 0);
-      const status = calculatedBalance >= 0 ? 'Credit' : 'Debit';
+              const status = calculatedBalance >= 0 ? 'Got' : 'Give';
       return `<tr>
         <td style="padding: 8px; border: 1px solid #ddd;">${index + 1}</td>
         <td style="padding: 8px; border: 1px solid #ddd;">${customer.name}</td>
@@ -1082,18 +1106,20 @@ export default function ReportsScreen() {
         const customer = customers.find(c => c.id === transaction.customerId);
         const customerName = customer ? customer.name : 'Unknown Customer';
         const date = new Date(transaction.date || transaction.createdAt).toLocaleDateString('en-IN');
-        const type = transaction.type === 'credit' ? 'GAVE' : 'RECEIVED';
+        const type = transaction.type === 'credit' ? 'YOU GOT' : 'YOU GAVE';
         const quantity = transaction.quantity || 1;
         const totalAmount = transaction.amount * quantity;
+        
+        const typeColor = transaction.type === 'credit' ? '#10B981' : '#EF4444';
         
         return `<tr>
           <td style="padding: 8px; border: 1px solid #ddd;">${index + 1}</td>
           <td style="padding: 8px; border: 1px solid #ddd;">${date}</td>
           <td style="padding: 8px; border: 1px solid #ddd;">${customerName}</td>
-          <td style="padding: 8px; border: 1px solid #ddd;">${type}</td>
+          <td style="padding: 8px; border: 1px solid #ddd; color: ${typeColor}; font-weight: bold;">${type}</td>
           <td style="padding: 8px; border: 1px solid #ddd;">₹${transaction.amount}</td>
           <td style="padding: 8px; border: 1px solid #ddd;">${quantity}</td>
-          <td style="padding: 8px; border: 1px solid #ddd;">₹${totalAmount.toFixed(0)}</td>
+          <td style="padding: 8px; border: 1px solid #ddd; color: ${typeColor}; font-weight: bold;">₹${totalAmount.toFixed(0)}</td>
           <td style="padding: 8px; border: 1px solid #ddd;">${transaction.description || '-'}</td>
         </tr>`;
       }).join('');
@@ -1128,12 +1154,12 @@ export default function ReportsScreen() {
           <div class="summary-box">
             <h2>💰 Business Summary</h2>
             <div class="summary-item">
-              <span class="summary-label">Total Credit:</span>
-              <span class="summary-value positive">₹${totalCredit.toFixed(0)}</span>
+              <span class="summary-label">Total Give:</span>
+              <span class="summary-value negative">₹${totalDebit.toFixed(0)}</span>
             </div>
             <div class="summary-item">
-              <span class="summary-label">Total Debit:</span>
-              <span class="summary-value negative">₹${totalDebit.toFixed(0)}</span>
+              <span class="summary-label">Total Got:</span>
+              <span class="summary-value positive">₹${totalCredit.toFixed(0)}</span>
             </div>
             <div class="summary-item">
               <span class="summary-label">Net Balance:</span>
@@ -1225,12 +1251,14 @@ export default function ReportsScreen() {
         } catch (error) {
           console.error('PDF generation failed:', error);
           // Fallback to text sharing
+          const totalQuantity = transactions.reduce((sum, t) => sum + (t.quantity || 1), 0);
           const fallbackText = `Business Report - ${business?.name || 'Business'}\n\n` +
-            `Total Credit: ₹${totalCredit.toFixed(0)}\n` +
-            `Total Debit: ₹${totalDebit.toFixed(0)}\n` +
+            `Total Give: ₹${totalDebit.toFixed(0)}\n` +
+            `Total Got: ₹${totalCredit.toFixed(0)}\n` +
             `Net Balance: ₹${Math.abs(netBalance).toFixed(0)}\n` +
             `Total Customers: ${customers.length}\n` +
-            `Total Transactions: ${transactions.length}\n\n` +
+            `Total Transactions: ${transactions.length}\n` +
+            `Total Quantity: ${totalQuantity}\n\n` +
             `Generated on: ${new Date().toLocaleDateString('en-IN')}`;
           
           const result = await Share.share({
@@ -1266,18 +1294,21 @@ export default function ReportsScreen() {
       const totalDebit = calculateTotalDebit();
       const netBalance = getNetBalance();
       
-      // Create comprehensive CSV content
-      let csvContent = `Business Report - ${business?.name || 'Business'}\n`;
-      csvContent += `Generated on: ${new Date().toLocaleDateString('en-IN')}\n\n`;
+      // Create comprehensive CSV content with business branding
+      let csvContent = `${business?.name || 'Business'} - Business Report\n`;
+      csvContent += `Generated on: ${new Date().toLocaleDateString('en-IN')}\n`;
+      csvContent += `Powered by Digital Khatabook\n\n`;
       
       // Business Summary
       csvContent += 'BUSINESS SUMMARY\n';
       csvContent += 'Metric,Value (INR)\n';
-      csvContent += `Total Credit,${totalCredit.toFixed(0)}\n`;
-      csvContent += `Total Debit,${totalDebit.toFixed(0)}\n`;
+      csvContent += `Total Give,${totalDebit.toFixed(0)}\n`;
+      csvContent += `Total Got,${totalCredit.toFixed(0)}\n`;
       csvContent += `Net Balance,${Math.abs(netBalance).toFixed(0)}\n`;
       csvContent += `Total Customers,${customers.length}\n`;
-      csvContent += `Total Transactions,${transactions.length}\n\n`;
+      csvContent += `Total Transactions,${transactions.length}\n`;
+      const totalQuantity = transactions.reduce((sum, t) => sum + (t.quantity || 1), 0);
+      csvContent += `Total Quantity,${totalQuantity}\n\n`;
       
       // Customer Summary
       csvContent += 'CUSTOMER SUMMARY\n';
@@ -1288,7 +1319,7 @@ export default function ReportsScreen() {
         const balance = customerTransactions.reduce((bal, transaction) => {
           return transaction.type === 'credit' ? bal + transaction.amount : bal - transaction.amount;
         }, 0);
-        const status = balance >= 0 ? 'Credit' : 'Debit';
+        const status = balance >= 0 ? 'Got' : 'Give';
         csvContent += `${index + 1},"${customer.name}","${customer.phone || 'N/A'}",${Math.abs(balance).toFixed(0)},"${status}"\n`;
       });
       
@@ -1302,7 +1333,7 @@ export default function ReportsScreen() {
           const customer = customers.find(c => c.id === transaction.customerId);
           const customerName = customer?.name || 'Unknown Customer';
           const date = new Date(transaction.date || transaction.createdAt).toLocaleDateString('en-IN');
-          const type = transaction.type === 'credit' ? 'GAVE' : 'RECEIVED';
+          const type = transaction.type === 'credit' ? 'YOU GOT' : 'YOU GAVE';
           const quantity = transaction.quantity || 1;
           const totalAmount = transaction.amount * quantity;
           csvContent += `${index + 1},"${date}","${customerName}","${type}","${transaction.amount}","${quantity}","${totalAmount.toFixed(0)}","${transaction.description || '-'}"\n`;
@@ -1341,12 +1372,14 @@ export default function ReportsScreen() {
         } catch (error) {
           console.error('CSV sharing failed:', error);
           // Fallback to text sharing
-          const fallbackText = `Business Report - ${business?.name || 'Business'}\n\n` +
-            `Total Credit: ₹${totalCredit.toFixed(0)}\n` +
-            `Total Debit: ₹${totalDebit.toFixed(0)}\n` +
+          const totalQuantity = transactions.reduce((sum, t) => sum + (t.quantity || 1), 0);
+          const fallbackText = `${business?.name || 'Business'} - Business Report\n\n` +
+            `Total Give: ₹${totalDebit.toFixed(0)}\n` +
+            `Total Got: ₹${totalCredit.toFixed(0)}\n` +
             `Net Balance: ₹${Math.abs(netBalance).toFixed(0)}\n` +
             `Total Customers: ${customers.length}\n` +
-            `Total Transactions: ${transactions.length}\n\n` +
+            `Total Transactions: ${transactions.length}\n` +
+            `Total Quantity: ${totalQuantity}\n\n` +
             `Generated on: ${new Date().toLocaleDateString('en-IN')}`;
           
           const result = await Share.share({
@@ -1422,10 +1455,10 @@ export default function ReportsScreen() {
       
       summaryText += `💰 FINANCIAL OVERVIEW:\n`;
       summaryText += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
-      summaryText += `💵 Total Given: ₹${totalCredit.toLocaleString()}\n`;
-      summaryText += `💸 Total Received: ₹${totalDebit.toLocaleString()}\n`;
+                  summaryText += `💵 Total Give: ₹${totalDebit.toLocaleString()}\n`;
+            summaryText += `💸 Total Got: ₹${totalCredit.toLocaleString()}\n`;
       summaryText += `📈 Net Balance: ₹${Math.abs(netBalance).toLocaleString()}\n`;
-      summaryText += `📊 Status: ${netBalance >= 0 ? 'Will give in total' : 'Will receive in total'}\n\n`;
+      summaryText += `📊 Status: ${netBalance >= 0 ? 'Will get in total' : 'Will give in total'}\n\n`;
       
       summaryText += `📋 BUSINESS STATISTICS:\n`;
       summaryText += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
@@ -1435,7 +1468,7 @@ export default function ReportsScreen() {
       summaryText += `💳 Average Transaction: ₹${transactionCount > 0 ? Math.round((totalCredit + totalDebit) / transactionCount).toLocaleString() : '0'}\n\n`;
       
       if (topCreditors.length > 0) {
-        summaryText += `🔝 TOP CREDITORS (Who owe money):\n`;
+        summaryText += `🔝 CREDITORS (You Gave / Aapko Dena Hai):\n`;
         summaryText += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
         topCreditors.forEach((customer, index) => {
           summaryText += `${index + 1}. ${customer.name}: ₹${customer.calculatedBalance.toLocaleString()}\n`;
@@ -1444,7 +1477,7 @@ export default function ReportsScreen() {
       }
       
       if (topDebtors.length > 0) {
-        summaryText += `📉 TOP DEBTORS (Business owes money):\n`;
+        summaryText += `📉 DEBTORS (You Got / Aapko Lena Hai):\n`;
         summaryText += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
         topDebtors.forEach((customer, index) => {
           summaryText += `${index + 1}. ${customer.name}: ₹${Math.abs(customer.calculatedBalance).toLocaleString()}\n`;
@@ -1458,9 +1491,11 @@ export default function ReportsScreen() {
         recentTransactions.forEach((transaction, index) => {
           const customer = customers.find(c => c.id === transaction.customerId);
           const date = new Date(transaction.date || transaction.createdAt).toLocaleDateString('en-IN');
-          const type = transaction.type === 'credit' ? 'GAVE' : 'RECEIVED';
-          const symbol = transaction.type === 'credit' ? '📤' : '📥';
-          summaryText += `${index + 1}. ${symbol} ${type} ₹${transaction.amount.toLocaleString()}\n`;
+          const type = transaction.type === 'credit' ? 'YOU GOT' : 'YOU GAVE';
+          const symbol = transaction.type === 'credit' ? '📥' : '📤';
+          const quantity = transaction.quantity || 1;
+          const totalAmount = transaction.amount * quantity;
+          summaryText += `${index + 1}. ${symbol} ${type} ₹${transaction.amount.toLocaleString()} x ${quantity} = ₹${totalAmount.toLocaleString()}\n`;
           summaryText += `   👤 ${customer?.name || 'Unknown'}\n`;
           summaryText += `   📅 ${date}\n\n`;
         });
@@ -1563,15 +1598,17 @@ export default function ReportsScreen() {
     
     summaryText += `💰 FINANCIAL OVERVIEW\n`;
     summaryText += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
-    summaryText += `📤 Total Given: ₹${totalCredit.toLocaleString()}\n`;
-    summaryText += `📥 Total Received: ₹${totalDebit.toLocaleString()}\n`;
+                        summaryText += `📤 Total Give: ₹${totalDebit.toLocaleString()}\n`;
+        summaryText += `📥 Total Got: ₹${totalCredit.toLocaleString()}\n`;
     summaryText += `💵 Net Balance: ₹${Math.abs(netBalance).toLocaleString()}\n`;
-    summaryText += `📊 Status: ${netBalance >= 0 ? '🟢 Will give in total' : '🔴 Will receive in total'}\n\n`;
+    summaryText += `📊 Status: ${netBalance >= 0 ? '🟢 Will get in total' : '🔴 Will give in total'}\n\n`;
     
     summaryText += `👥 CUSTOMER INSIGHTS\n`;
     summaryText += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
     summaryText += `👤 Total Customers: ${customers?.length || 0}\n`;
-    summaryText += `📈 Total Transactions: ${transactions?.length || 0}\n\n`;
+    summaryText += `📈 Total Transactions: ${transactions?.length || 0}\n`;
+    const totalQuantity = transactions.reduce((sum, t) => sum + (t.quantity || 1), 0);
+    summaryText += `📦 Total Quantity: ${totalQuantity.toLocaleString()}\n\n`;
     
     // Add top customers with balances
     const customersWithBalance = customers.map(customer => {
@@ -1621,10 +1658,12 @@ export default function ReportsScreen() {
       
       csvContent += 'BUSINESS SUMMARY\n';
       csvContent += 'Metric,Value (INR)\n';
-      csvContent += `Total Given,${totalCredit}\n`;
-      csvContent += `Total Received,${totalDebit}\n`;
+                                csvContent += `Total Give,${totalDebit}\n`;
+      csvContent += `Total Got,${totalCredit}\n`;
       csvContent += `Total Customers,${customers.length}\n`;
-      csvContent += `Total Transactions,${transactions.length}\n\n`;
+      csvContent += `Total Transactions,${transactions.length}\n`;
+      const totalQuantity = transactions.reduce((sum, t) => sum + (t.quantity || 1), 0);
+      csvContent += `Total Quantity,${totalQuantity}\n\n`;
       
       csvContent += 'CUSTOMER SUMMARY\n';
       csvContent += 'S.No,Customer Name,Phone,Balance (INR)\n';
@@ -1639,14 +1678,16 @@ export default function ReportsScreen() {
       });
       
       csvContent += '\nTRANSACTION DETAILS\n';
-      csvContent += 'S.No,Date,Customer Name,Type,Amount (INR)\n';
+      csvContent += 'S.No,Date,Customer Name,Type,Amount (INR),Quantity,Total Amount,Description\n';
       
       transactions.forEach((transaction, index) => {
         const customer = customers.find(c => c.id === transaction.customerId);
         const customerName = customer?.name || 'Unknown Customer';
         const date = new Date(transaction.date || transaction.createdAt).toLocaleDateString('en-IN');
-        const type = transaction.type === 'credit' ? 'GAVE' : 'RECEIVED';
-        csvContent += `${index + 1},"${date}","${customerName}","${type}","${transaction.amount}"\n`;
+        const type = transaction.type === 'credit' ? 'YOU GOT' : 'YOU GAVE';
+        const quantity = transaction.quantity || 1;
+        const totalAmount = transaction.amount * quantity;
+        csvContent += `${index + 1},"${date}","${customerName}","${type}","${transaction.amount}","${quantity}","${totalAmount.toFixed(0)}","${transaction.description || '-'}"\n`;
       });
       
       const fileName = `business_report_${new Date().toISOString().split('T')[0]}.csv`;
@@ -1663,8 +1704,8 @@ export default function ReportsScreen() {
       } else {
         // iOS/Android - Use Share API directly with text
         const shareText = `Business Report - ${business?.name || 'Business'}\n\n` +
-          `Total Given: ₹${totalCredit}\n` +
-          `Total Received: ₹${totalDebit}\n` +
+                                `Total Give: ₹${totalDebit}\n` +
+          `Total Got: ₹${totalCredit}\n` +
           `Total Customers: ${customers.length}\n` +
           `Total Transactions: ${transactions.length}\n\n` +
           `Customer Summary:\n` +
@@ -1731,14 +1772,14 @@ export default function ReportsScreen() {
 
   const getTopDebtors = () => {
     return getCustomersWithBalance()
-      .filter(c => c.balance < 0)
+      .filter(c => c.balance < 0) // You owe customer money (negative balance - YOU GAVE)
       .sort((a, b) => a.balance - b.balance)
       .slice(0, 5);
   };
 
   const getTopCreditors = () => {
     return getCustomersWithBalance()
-      .filter(c => c.balance > 0)
+      .filter(c => c.balance > 0) // Customer owes you money (positive balance - YOU GOT)
       .sort((a, b) => b.balance - a.balance)
       .slice(0, 5);
   };
@@ -1805,7 +1846,7 @@ export default function ReportsScreen() {
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Export Button */}
+        {/* Export Buttons */}
         <View style={styles.actionButtonsContainer}>
           <TouchableOpacity 
             style={[styles.exportButton, { backgroundColor: '#10B981' }]}
@@ -1823,6 +1864,24 @@ export default function ReportsScreen() {
           >
             <Ionicons name="download-outline" size={20} color="#FFFFFF" />
             <Text style={styles.exportButtonText}>Export Report</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.exportButton, { backgroundColor: '#8B5CF6' }]}
+            onPress={() => {
+              console.log('Periodic Report button clicked');
+              try {
+                setShowPeriodicReportModal(true);
+              } catch (error) {
+                Alert.alert('Error', 'Unable to open periodic report. Please try again.');
+              }
+            }}
+            activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            delayPressIn={0}
+          >
+            <Ionicons name="calendar-outline" size={20} color="#FFFFFF" />
+            <Text style={styles.exportButtonText}>Periodic Report</Text>
           </TouchableOpacity>
         </View>
 
@@ -1892,30 +1951,28 @@ export default function ReportsScreen() {
               <View style={styles.dateFiltersRow}>
                 <View style={styles.dateInputContainer}>
                   <Text style={[styles.dateLabel, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>From Date</Text>
-                  <View style={[styles.dateInput, { backgroundColor: isDarkMode ? '#4B5563' : '#F9FAFB', borderColor: isDarkMode ? '#6B7280' : '#D1D5DB' }]}>
+                  <TouchableOpacity 
+                    style={[styles.dateInput, { backgroundColor: isDarkMode ? '#4B5563' : '#F9FAFB', borderColor: isDarkMode ? '#6B7280' : '#D1D5DB' }]}
+                    onPress={() => setShowFromDatePicker(true)}
+                  >
                     <Ionicons name="calendar-outline" size={16} color={isDarkMode ? '#9CA3AF' : '#6B7280'} />
-                    <TextInput
-                      style={[styles.dateText, { color: isDarkMode ? '#FFFFFF' : '#1F2937', flex: 1 }]}
-                      placeholder="YYYY-MM-DD"
-                      placeholderTextColor={isDarkMode ? '#9CA3AF' : '#6B7280'}
-                      value={fromDate}
-                      onChangeText={setFromDate}
-                    />
-                  </View>
+                    <Text style={[styles.dateText, { color: isDarkMode ? '#FFFFFF' : '#1F2937', flex: 1 }]}>
+                      {fromDate || 'Select Date'}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
                 
                 <View style={styles.dateInputContainer}>
                   <Text style={[styles.dateLabel, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>To Date</Text>
-                  <View style={[styles.dateInput, { backgroundColor: isDarkMode ? '#4B5563' : '#F9FAFB', borderColor: isDarkMode ? '#6B7280' : '#D1D5DB' }]}>
+                  <TouchableOpacity 
+                    style={[styles.dateInput, { backgroundColor: isDarkMode ? '#4B5563' : '#F9FAFB', borderColor: isDarkMode ? '#6B7280' : '#D1D5DB' }]}
+                    onPress={() => setShowToDatePicker(true)}
+                  >
                     <Ionicons name="calendar-outline" size={16} color={isDarkMode ? '#9CA3AF' : '#6B7280'} />
-                    <TextInput
-                      style={[styles.dateText, { color: isDarkMode ? '#FFFFFF' : '#1F2937', flex: 1 }]}
-                      placeholder="YYYY-MM-DD"
-                      placeholderTextColor={isDarkMode ? '#9CA3AF' : '#6B7280'}
-                      value={toDate}
-                      onChangeText={setToDate}
-                    />
-                  </View>
+                    <Text style={[styles.dateText, { color: isDarkMode ? '#FFFFFF' : '#1F2937', flex: 1 }]}>
+                      {toDate || 'Select Date'}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               </View>
               
@@ -2024,12 +2081,12 @@ export default function ReportsScreen() {
                 <Text style={[styles.trendMonth, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>Aug 2025</Text>
                 <View style={styles.trendValues}>
                   <View style={styles.trendItem}>
-                    <Ionicons name="trending-up" size={16} color="#10B981" />
-                    <Text style={[styles.trendValue, { color: '#10B981' }]}>Rs.{totalCredit}</Text>
+                    <Ionicons name="trending-down" size={16} color="#EF4444" />
+                    <Text style={[styles.trendValue, { color: '#EF4444' }]}>Rs.{totalDebit || 0}</Text>
                   </View>
                   <View style={styles.trendItem}>
-                    <Ionicons name="trending-down" size={16} color="#EF4444" />
-                    <Text style={[styles.trendValue, { color: '#EF4444' }]}>Rs.0</Text>
+                    <Ionicons name="trending-up" size={16} color="#10B981" />
+                    <Text style={[styles.trendValue, { color: '#10B981' }]}>Rs.{totalCredit}</Text>
                   </View>
                 </View>
               </View>
@@ -2038,18 +2095,30 @@ export default function ReportsScreen() {
         )}
         {activeTab === 'summary' && (
           <>
+            {/* Overall Totals Card */}
+            <View style={[styles.overallTotalsCard, { backgroundColor: isDarkMode ? '#374151' : '#FFFFFF' }]}>
+              <View style={styles.overallTotalsRow}>
+                <Text style={[styles.overallTotalsLabel, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>Total Transactions:</Text>
+                <Text style={[styles.overallTotalsValue, { color: isDarkMode ? '#FFFFFF' : '#1F2937' }]}>{filteredTransactions.length}</Text>
+              </View>
+              <View style={styles.overallTotalsRow}>
+                <Text style={[styles.overallTotalsLabel, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>Total Quantity:</Text>
+                <Text style={[styles.overallTotalsValue, { color: isDarkMode ? '#FFFFFF' : '#1F2937' }]}>{filteredTransactions.reduce((sum, t) => sum + (t.quantity || 1), 0)}</Text>
+              </View>
+            </View>
+
             <View style={styles.summaryContainer}>
-              <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#374151' : '#FFFFFF' }]}>
-                <Ionicons name="trending-up" size={24} color={isDarkMode ? '#FFFFFF' : '#1F2937'} />
-                <Text style={[styles.summaryLabel, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>Total Given</Text>
-                <Text style={[styles.summaryAmount, { color: isDarkMode ? '#FFFFFF' : '#1F2937' }]}>Rs.{(totalCredit || 0).toFixed(0)}</Text>
-              </View>
-              
-              <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#374151' : '#FFFFFF' }]}>
-                <Ionicons name="trending-down" size={24} color={isDarkMode ? '#FFFFFF' : '#1F2937'} />
-                <Text style={[styles.summaryLabel, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>Total Received</Text>
-                <Text style={[styles.summaryAmount, { color: isDarkMode ? '#FFFFFF' : '#1F2937' }]}>Rs.{(totalDebit || 0).toFixed(0)}</Text>
-              </View>
+                         <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#374151' : '#FFFFFF' }]}>
+             <Ionicons name="trending-down" size={24} color="#EF4444" />
+                             <Text style={[styles.summaryLabel, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>Total Give</Text>
+             <Text style={[styles.summaryAmount, { color: '#EF4444' }]}>Rs.{(totalDebit || 0).toFixed(0)}</Text>
+           </View>
+           
+           <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#374151' : '#FFFFFF' }]}>
+             <Ionicons name="trending-up" size={24} color="#10B981" />
+                             <Text style={[styles.summaryLabel, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>Total Got</Text>
+             <Text style={[styles.summaryAmount, { color: '#10B981' }]}>Rs.{(totalCredit || 0).toFixed(0)}</Text>
+           </View>
             </View>
 
             <View style={[styles.netBalanceCard, { backgroundColor: isDarkMode ? '#374151' : '#FFFFFF' }]}>
@@ -2060,7 +2129,7 @@ export default function ReportsScreen() {
               ]}>            <Text>Rs.{Math.abs(netBalance || 0).toFixed(0)}</Text>
               </Text>
               <Text style={[styles.netBalanceSubtext, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>
-                {netBalance >= 0 ? 'You will give in total' : 'You will get in total'}
+                {netBalance >= 0 ? 'You will get in total' : 'You will give in total'}
               </Text>
             </View>
 
@@ -2078,25 +2147,25 @@ export default function ReportsScreen() {
               </View>
             </View>
 
-            {topDebtors.length > 0 && (
+            {topCreditors.length > 0 && (
               <View style={[styles.section, { backgroundColor: isDarkMode ? '#374151' : '#FFFFFF' }]}>
-                <Text style={[styles.sectionTitle, { color: isDarkMode ? '#FFFFFF' : '#1F2937' }]}>Top Debtors (You will get)</Text>
-                {topDebtors.map((customer) => (
+                <Text style={[styles.sectionTitle, { color: isDarkMode ? '#FFFFFF' : '#1F2937' }]}>Creditors (You Gave / Aapko Dena Hai)</Text>
+                {topCreditors.map((customer) => (
                   <View key={customer.id} style={styles.listItem}>
                     <Text style={[styles.listItemName, { color: isDarkMode ? '#FFFFFF' : '#1F2937' }]}>{String(customer.name || 'Unknown Customer')}</Text>
-                    <Text style={styles.debtAmount}><Text>Rs.{Math.abs(customer.balance || 0).toFixed(0)}</Text></Text>
+                    <Text style={styles.creditAmount}><Text>Rs.{Math.abs(customer.balance || 0).toFixed(0)}</Text></Text>
                   </View>
                 ))}
               </View>
             )}
 
-            {topCreditors.length > 0 && (
+            {topDebtors.length > 0 && (
               <View style={[styles.section, { backgroundColor: isDarkMode ? '#374151' : '#FFFFFF' }]}>
-                <Text style={[styles.sectionTitle, { color: isDarkMode ? '#FFFFFF' : '#1F2937' }]}>Top Creditors (You will give)</Text>
-                {topCreditors.map((customer) => (
+                <Text style={[styles.sectionTitle, { color: isDarkMode ? '#FFFFFF' : '#1F2937' }]}>Debtors (You Got / Aapko Lena Hai)</Text>
+                {topDebtors.map((customer) => (
                   <View key={customer.id} style={styles.listItem}>
                     <Text style={[styles.listItemName, { color: isDarkMode ? '#FFFFFF' : '#1F2937' }]}>{String(customer.name || 'Unknown Customer')}</Text>
-                    <Text style={styles.creditAmount}><Text>Rs.{(customer.balance || 0).toFixed(0)}</Text></Text>
+                    <Text style={styles.debtAmount}><Text>Rs.{Math.abs(customer.balance || 0).toFixed(0)}</Text></Text>
                   </View>
                 ))}
               </View>
@@ -2117,30 +2186,28 @@ export default function ReportsScreen() {
               <View style={styles.dateFiltersRow}>
                 <View style={styles.dateInputContainer}>
                   <Text style={[styles.dateLabel, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>From Date</Text>
-                  <View style={[styles.dateInput, { backgroundColor: isDarkMode ? '#4B5563' : '#F9FAFB', borderColor: isDarkMode ? '#6B7280' : '#D1D5DB' }]}>
+                  <TouchableOpacity 
+                    style={[styles.dateInput, { backgroundColor: isDarkMode ? '#4B5563' : '#F9FAFB', borderColor: isDarkMode ? '#6B7280' : '#D1D5DB' }]}
+                    onPress={() => setShowFromDatePicker(true)}
+                  >
                     <Ionicons name="calendar-outline" size={16} color={isDarkMode ? '#9CA3AF' : '#6B7280'} />
-                    <TextInput
-                      style={[styles.dateText, { color: isDarkMode ? '#FFFFFF' : '#1F2937', flex: 1 }]}
-                      placeholder="YYYY-MM-DD"
-                      placeholderTextColor={isDarkMode ? '#9CA3AF' : '#6B7280'}
-                      value={fromDate}
-                      onChangeText={setFromDate}
-                    />
-                  </View>
+                    <Text style={[styles.dateText, { color: isDarkMode ? '#FFFFFF' : '#1F2937', flex: 1 }]}>
+                      {fromDate || 'Select Date'}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
                 
                 <View style={styles.dateInputContainer}>
                   <Text style={[styles.dateLabel, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>To Date</Text>
-                  <View style={[styles.dateInput, { backgroundColor: isDarkMode ? '#4B5563' : '#F9FAFB', borderColor: isDarkMode ? '#6B7280' : '#D1D5DB' }]}>
+                  <TouchableOpacity 
+                    style={[styles.dateInput, { backgroundColor: isDarkMode ? '#4B5563' : '#F9FAFB', borderColor: isDarkMode ? '#6B7280' : '#D1D5DB' }]}
+                    onPress={() => setShowToDatePicker(true)}
+                  >
                     <Ionicons name="calendar-outline" size={16} color={isDarkMode ? '#9CA3AF' : '#6B7280'} />
-                    <TextInput
-                      style={[styles.dateText, { color: isDarkMode ? '#FFFFFF' : '#1F2937', flex: 1 }]}
-                      placeholder="YYYY-MM-DD"
-                      placeholderTextColor={isDarkMode ? '#9CA3AF' : '#6B7280'}
-                      value={toDate}
-                      onChangeText={setToDate}
-                    />
-                  </View>
+                    <Text style={[styles.dateText, { color: isDarkMode ? '#FFFFFF' : '#1F2937', flex: 1 }]}>
+                      {toDate || 'Select Date'}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               </View>
               
@@ -2277,13 +2344,13 @@ export default function ReportsScreen() {
               <View style={styles.trendData}>
                 <Text style={[styles.trendMonth, { color: isDarkMode ? '#9CA3AF' : '#6B7280' }]}>Aug 2025</Text>
                 <View style={styles.trendValues}>
-                  <View style={styles.trendItem}>
-                    <Ionicons name="trending-up" size={16} color="#10B981" />
-                    <Text style={[styles.trendValue, { color: '#10B981' }]}>Rs.{totalCredit || 556}</Text>
-                  </View>
-                  <View style={styles.trendItem}>
+                                                       <View style={styles.trendItem}>
                     <Ionicons name="trending-down" size={16} color="#EF4444" />
                     <Text style={[styles.trendValue, { color: '#EF4444' }]}>Rs.{totalDebit || 0}</Text>
+                  </View>
+                  <View style={styles.trendItem}>
+                    <Ionicons name="trending-up" size={16} color="#10B981" />
+                    <Text style={[styles.trendValue, { color: '#10B981' }]}>Rs.{totalCredit || 0}</Text>
                   </View>
                 </View>
                 <View style={[{ height: 8, backgroundColor: isDarkMode ? '#4B5563' : '#E5E7EB', borderRadius: 4, marginTop: 12 }]}>
@@ -2583,7 +2650,7 @@ export default function ReportsScreen() {
             renderItem={({ item }) => (
               <View style={[styles.customerItem, { backgroundColor: isDarkMode ? '#374151' : '#FFFFFF' }]}>
                 <Text style={[styles.customerName, { color: isDarkMode ? '#FFFFFF' : '#1F2937' }]}>{item.name}</Text>
-                <Text style={[styles.customerBalance, { color: (item.balance ?? 0) >= 0 ? '#10B981' : '#EF4444' }]}>
+                <Text style={[styles.customerBalance, { color: (item.balance ?? 0) >= 0 ? '#EF4444' : '#10B981' }]}>
                   ₹{Math.abs(item.balance ?? 0).toLocaleString()}
                 </Text>
               </View>
@@ -2861,6 +2928,38 @@ export default function ReportsScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Periodic Report Modal */}
+      <PeriodicReportModal
+        visible={showPeriodicReportModal}
+        onClose={() => setShowPeriodicReportModal(false)}
+        customers={customers}
+        transactions={transactions}
+        businessName={business?.name || 'Business'}
+      />
+
+      {/* Calendar Components */}
+      <Calendar
+        visible={showFromDatePicker}
+        onClose={() => setShowFromDatePicker(false)}
+        onDateSelect={(selectedDate) => {
+          setFromDate(selectedDate.toISOString().split('T')[0]);
+          setShowFromDatePicker(false);
+        }}
+        selectedDate={fromDate ? new Date(fromDate) : new Date()}
+        title="Select From Date"
+      />
+
+      <Calendar
+        visible={showToDatePicker}
+        onClose={() => setShowToDatePicker(false)}
+        onDateSelect={(selectedDate) => {
+          setToDate(selectedDate.toISOString().split('T')[0]);
+          setShowToDatePicker(false);
+        }}
+        selectedDate={toDate ? new Date(toDate) : new Date()}
+        title="Select To Date"
+      />
     </SafeAreaView>
   );
 }
@@ -2871,29 +2970,29 @@ const getStyles = (isDarkMode: boolean) => StyleSheet.create({
     backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
   },
   pageHeader: {
-    paddingHorizontal: 24,
-    paddingVertical: 20,
+    paddingHorizontal: Platform.OS === 'web' ? 24 : 16,
+    paddingVertical: Platform.OS === 'web' ? 20 : 16,
   },
   pageTitle: {
-    fontSize: 28,
+    fontSize: Platform.OS === 'web' ? 28 : 22,
     fontWeight: '700',
     color: isDarkMode ? '#F1F5F9' : '#1E293B',
     letterSpacing: -0.5,
   },
   content: {
     flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 24,
+    paddingHorizontal: Platform.OS === 'web' ? 20 : 16,
+    paddingTop: Platform.OS === 'web' ? 24 : 16,
   },
   summaryContainer: {
     flexDirection: 'row',
-    marginBottom: 24,
-    gap: 12,
+    marginBottom: Platform.OS === 'web' ? 24 : 12,
+    gap: Platform.OS === 'web' ? 12 : 6,
   },
   summaryCard: {
     flex: 1,
-    borderRadius: 16,
-    padding: 24,
+    borderRadius: Platform.OS === 'web' ? 16 : 10,
+    padding: Platform.OS === 'web' ? 24 : 12,
     alignItems: 'center',
     backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
     ...Platform.select({
@@ -2915,25 +3014,25 @@ const getStyles = (isDarkMode: boolean) => StyleSheet.create({
     borderColor: isDarkMode ? '#334155' : '#F1F5F9',
   },
   summaryLabel: {
-    fontSize: 14,
-    marginTop: 4,
-    marginBottom: 2,
+    fontSize: Platform.OS === 'web' ? 14 : 12,
+    marginTop: Platform.OS === 'web' ? 4 : 2,
+    marginBottom: Platform.OS === 'web' ? 2 : 1,
     color: isDarkMode ? '#94A3B8' : '#64748B',
     fontWeight: '500',
     letterSpacing: 0.1,
   },
   summaryAmount: {
-    fontSize: 18,
+    fontSize: Platform.OS === 'web' ? 18 : 14,
     fontWeight: '700',
     color: isDarkMode ? '#F1F5F9' : '#1E293B',
     letterSpacing: 0.2,
-    textAlign: 'right',
+    textAlign: 'center',
   },
   netBalanceCard: {
-    borderRadius: 20,
-    padding: 28,
+    borderRadius: Platform.OS === 'web' ? 20 : 14,
+    padding: Platform.OS === 'web' ? 28 : 16,
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: Platform.OS === 'web' ? 24 : 12,
     backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
     ...Platform.select({
       web: {
@@ -2954,37 +3053,37 @@ const getStyles = (isDarkMode: boolean) => StyleSheet.create({
     borderColor: isDarkMode ? '#334155' : '#F1F5F9',
   },
   netBalanceLabel: {
-    fontSize: 18,
-    marginBottom: 12,
+    fontSize: Platform.OS === 'web' ? 18 : 16,
+    marginBottom: Platform.OS === 'web' ? 12 : 8,
     color: isDarkMode ? '#94A3B8' : '#64748B',
     fontWeight: '600',
   },
   netBalanceAmount: {
-    fontSize: 28,
+    fontSize: Platform.OS === 'web' ? 28 : 20,
     fontWeight: '700',
-    marginBottom: 8,
+    marginBottom: Platform.OS === 'web' ? 8 : 6,
     letterSpacing: 0.2,
     textAlign: 'center',
   },
   positiveBalance: {
-    color: '#EF4444',
+    color: '#10B981',
   },
   negativeBalance: {
-    color: '#10B981',
+    color: '#EF4444',
   },
   netBalanceSubtext: {
     fontSize: 14,
   },
   statsContainer: {
     flexDirection: 'row',
-    marginBottom: 20,
+    marginBottom: Platform.OS === 'web' ? 20 : 12,
   },
   statCard: {
     flex: 1,
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: Platform.OS === 'web' ? 12 : 8,
+    padding: Platform.OS === 'web' ? 16 : 10,
     alignItems: 'center',
-    marginRight: 12,
+    marginRight: Platform.OS === 'web' ? 12 : 6,
     ...Platform.select({
       web: {
         boxShadow: '0 1px 4px rgba(0, 0, 0, 0.08)',
@@ -3002,13 +3101,51 @@ const getStyles = (isDarkMode: boolean) => StyleSheet.create({
     }),
   },
   statNumber: {
-    fontSize: 18,
+    fontSize: Platform.OS === 'web' ? 18 : 14,
     fontWeight: '700',
-    marginTop: 8,
-    marginBottom: 4,
+    marginTop: Platform.OS === 'web' ? 8 : 6,
+    marginBottom: Platform.OS === 'web' ? 4 : 2,
+    textAlign: 'center',
   },
   statLabel: {
-    fontSize: 12,
+    fontSize: Platform.OS === 'web' ? 12 : 11,
+  },
+  overallTotalsCard: {
+    borderRadius: Platform.OS === 'web' ? 16 : 12,
+    padding: Platform.OS === 'web' ? 20 : 16,
+    marginBottom: Platform.OS === 'web' ? 20 : 16,
+    backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
+    ...Platform.select({
+      web: {
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+      },
+      default: {
+        shadowColor: '#000',
+        shadowOffset: {
+          width: 0,
+          height: 2,
+        },
+        shadowOpacity: 0.1,
+        shadowRadius: 8,
+        elevation: 4,
+      },
+    }),
+  },
+  overallTotalsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: Platform.OS === 'web' ? 8 : 6,
+  },
+  overallTotalsLabel: {
+    fontSize: Platform.OS === 'web' ? 16 : 14,
+    fontWeight: '500',
+    color: isDarkMode ? '#9CA3AF' : '#6B7280',
+  },
+  overallTotalsValue: {
+    fontSize: Platform.OS === 'web' ? 16 : 14,
+    fontWeight: '700',
+    color: isDarkMode ? '#FFFFFF' : '#1F2937',
   },
   section: {
     borderRadius: 12,
@@ -3053,13 +3190,13 @@ const getStyles = (isDarkMode: boolean) => StyleSheet.create({
   debtAmount: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#10B981',
+    color: '#EF4444',
     letterSpacing: 0.3,
   },
   creditAmount: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#EF4444',
+    color: '#10B981',
     letterSpacing: 0.3,
   },
   pageSubtitle: {
@@ -3069,20 +3206,20 @@ const getStyles = (isDarkMode: boolean) => StyleSheet.create({
   },
   actionButtonsContainer: {
     flexDirection: 'row',
-    marginBottom: 24,
-    gap: 12,
+    marginBottom: Platform.OS === 'web' ? 24 : 16,
+    gap: Platform.OS === 'web' ? 12 : 8,
   },
   exportButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 12,
-    gap: 8,
+    paddingHorizontal: Platform.OS === 'web' ? 20 : 16,
+    paddingVertical: Platform.OS === 'web' ? 12 : 10,
+    borderRadius: Platform.OS === 'web' ? 12 : 10,
+    gap: Platform.OS === 'web' ? 8 : 6,
   },
   exportButtonText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: Platform.OS === 'web' ? 16 : 14,
     fontWeight: '600',
   },
   importButton: {

@@ -279,10 +279,7 @@ export const useAuth = () => {
 
   const resetPassword = async (email: string) => {
     try {
-      await sendPasswordResetEmail(auth, email, {
-        handleCodeInApp: false,
-        url: 'https://your-app.com/login', // Replace with your app's login URL
-      });
+      await sendPasswordResetEmail(auth, email);
       return { 
         success: true, 
         message: 'Password reset email sent successfully' 

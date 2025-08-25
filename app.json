@@ -2,8 +2,18 @@
   "expo": {
     "name": "Digital Khatabook",
     "slug": "project",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "sdkVersion": "53.0.0",
+    "icon": "./assets/icon.png",
+    "adaptiveIcon": {
+      "foregroundImage": "./assets/adaptive-icon.png",
+      "backgroundColor": "#ffffff"
+    },
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
     "experiments": {
       "turboModules": false,
       "typedRoutes": false
@@ -18,11 +28,24 @@
       "android",
       "web"
     ],
+    "updates": {
+      "enabled": true,
+      "fallbackToCacheTimeout": 0,
+      "url": "https://u.expo.dev/03684490-8349-4679-87c2-21acf4fcc5cf"
+    },
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "d45490ae-9c1d-45ef-88d5-8c24c6bafe02"
+        "projectId": "03684490-8349-4679-87c2-21acf4fcc5cf"
       }
-    }
+    },
+    "owner": "mujjamil07",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "android": {
+      "package": "com.mujjamil07.project"
+    },
+    "ios": {}
   }
 }

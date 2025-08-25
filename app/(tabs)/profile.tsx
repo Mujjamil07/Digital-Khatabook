@@ -20,6 +20,7 @@ import { useBusiness } from '@/hooks/useBusiness';
 import { useBusinessOwners } from '@/hooks/useBusinessOwners';
 import { useUserBusinesses } from '@/hooks/useUserBusinesses';
 import { useTheme } from '@/hooks/useTheme';
+import { useUpdate } from '@/hooks/useUpdate';
 import BusinessSwitcher from '@/components/BusinessSwitcher';
 
 
@@ -29,6 +30,7 @@ export default function ProfileScreen() {
   const { owners } = useBusinessOwners(business);
   const { userBusinesses, getOwnedBusinesses, getPartnerBusinesses } = useUserBusinesses(user);
   const { isDarkMode, toggleDarkMode } = useTheme();
+  const { isChecking, updateAvailable, checkForUpdates, reloadApp } = useUpdate();
   
   // Modal states
   const [showAboutModal, setShowAboutModal] = useState(false);
@@ -323,6 +325,18 @@ export default function ProfileScreen() {
       fontSize: 16,
       fontWeight: '600',
     },
+    updateBadge: {
+      backgroundColor: '#EF4444',
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 12,
+      marginLeft: 8,
+    },
+    updateBadgeText: {
+      color: '#FFFFFF',
+      fontSize: 10,
+      fontWeight: '700',
+    },
     statsContainer: {
       flexDirection: 'row',
       justifyContent: 'space-around',
@@ -609,6 +623,32 @@ export default function ProfileScreen() {
             <Text style={styles.sectionTitle}>Support</Text>
           </View>
           
+          <TouchableOpacity 
+            style={styles.settingItem} 
+            onPress={checkForUpdates}
+            disabled={isChecking}
+          >
+            <View style={styles.settingLeft}>
+              <View style={styles.settingIcon}>
+                <Ionicons 
+                  name={isChecking ? "refresh" : "cloud-download-outline"} 
+                  size={20} 
+                  color={isDarkMode ? '#FFFFFF' : '#1F2937'} 
+                />
+              </View>
+              <Text style={styles.settingText}>
+                {isChecking ? 'Checking Updates...' : 'Check for Updates'}
+              </Text>
+            </View>
+            {updateAvailable ? (
+              <View style={styles.updateBadge}>
+                <Text style={styles.updateBadgeText}>NEW</Text>
+              </View>
+            ) : (
+              <Ionicons name="chevron-forward" size={20} color={isDarkMode ? '#9CA3AF' : '#6B7280'} />
+            )}
+          </TouchableOpacity>
+          
           <TouchableOpacity style={styles.settingItem} onPress={handleShareApp}>
             <View style={styles.settingLeft}>
               <View style={styles.settingIcon}>
@@ -679,7 +719,7 @@ export default function ProfileScreen() {
                   <View style={styles.featureItem}>
                     <Ionicons name="checkmark-circle" size={16} color="#10B981" />
                     <Text style={[styles.featureText, { color: isDarkMode ? '#CBD5E1' : '#4B5563' }]}>
-                      Maintain customer credit/debit records
+                      Maintain customer transaction records
                     </Text>
                   </View>
                   <View style={styles.featureItem}>

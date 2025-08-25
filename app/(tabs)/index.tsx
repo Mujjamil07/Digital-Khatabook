@@ -26,12 +26,14 @@ import BusinessSwitcher from '@/components/BusinessSwitcher';
 import AddTransactionModal from '@/components/AddTransactionModal';
 import EditCustomerModal from '@/components/EditCustomerModal';
 import AutoCalculationSettingsModal from '@/components/AutoCalculationSettings';
+import CustomerReportModal from '@/components/CustomerReportModal';
+import PeriodicReportModal from '@/components/PeriodicReportModal';
 import { Customer } from '@/types/khatabook';
 
 export default function TabOneScreen() {
   const { user } = useAuth();
   const { business } = useBusiness(user);
-  const { customers, addCustomer, addTransaction, updateCustomer, deleteCustomer, loading } = useFirestoreData(user, business?.id);
+  const { customers, transactions, addCustomer, addTransaction, updateCustomer, deleteCustomer, loading } = useFirestoreData(user, business?.id);
   const { isDarkMode } = useTheme();
   
   // Get screen dimensions for responsive design
@@ -58,6 +60,22 @@ export default function TabOneScreen() {
   const [showSettings, setShowSettings] = useState(false);
   const [showFilter, setShowFilter] = useState(false);
   const [filterType, setFilterType] = useState('all'); // 'all', 'positive', 'negative', 'zero'
+  const [showCustomerReport, setShowCustomerReport] = useState(false);
+  const [showPeriodicReport, setShowPeriodicReport] = useState(false);
+  const [selectedCustomerForReport, setSelectedCustomerForReport] = useState<Customer | null>(null);
+  const [presetTransactionType, setPresetTransactionType] = useState<'credit' | 'debit' | null>(null);
+
+  // Calculate customer balance dynamically from transactions
+  const calculateCustomerBalance = (customerId: string): number => {
+    const customerTransactions = transactions.filter(t => t.customerId === customerId);
+    return customerTransactions.reduce((balance, transaction) => {
+      if (transaction.type === 'credit') {
+        return balance + transaction.amount;
+      } else {
+        return balance - transaction.amount;
+      }
+    }, 0);
+  };
 
   // Filter and sort customers based on search query and filter type
   const filteredCustomers = customers
@@ -69,7 +87,7 @@ export default function TabOneScreen() {
       if (!matchesSearch) return false;
       
       // Then apply balance filter
-      const balance = customer.balance || 0;
+      const balance = calculateCustomerBalance(customer.id);
       switch (filterType) {
         case 'positive':
           return balance > 0;
@@ -94,9 +112,9 @@ export default function TabOneScreen() {
   // Function to get balance color based on amount
   const getBalanceColor = (balance: number) => {
     if (balance > 0) {
-      return '#10B981'; // Green for credit (positive balance)
+      return '#10B981'; // Green for You Got (positive balance - customer owes you money)
     } else if (balance < 0) {
-      return '#EF4444'; // Red for debit (negative balance)
+      return '#EF4444'; // Red for You Gave (negative balance - you owe customer money)
     } else {
       return isDarkMode ? '#9CA3AF' : '#6B7280'; // Gray for zero balance
     }
@@ -115,9 +133,9 @@ export default function TabOneScreen() {
 
   // Calculate summary statistics
   const totalCustomers = customers.length;
-  const totalBalance = customers.reduce((sum, customer) => sum + (customer.balance || 0), 0);
-  const positiveBalanceCustomers = customers.filter(c => (c.balance || 0) > 0).length;
-  const negativeBalanceCustomers = customers.filter(c => (c.balance || 0) < 0).length;
+  const totalBalance = customers.reduce((sum, customer) => sum + calculateCustomerBalance(customer.id), 0);
+  const positiveBalanceCustomers = customers.filter(c => calculateCustomerBalance(c.id) > 0).length;
+  const negativeBalanceCustomers = customers.filter(c => calculateCustomerBalance(c.id) < 0).length;
 
   const handleCustomerPress = (customer: Customer) => {
     // Debug logging for native crash investigation
@@ -125,7 +143,7 @@ export default function TabOneScreen() {
       id: customer.id,
       name: customer.name,
       phone: customer.phone,
-      balance: customer.balance,
+      balance: calculateCustomerBalance(customer.id),
       createdAt: customer.createdAt,
       updatedAt: customer.updatedAt,
       createdBy: customer.createdBy,
@@ -259,6 +277,25 @@ export default function TabOneScreen() {
     }
   };
 
+  // New report handlers
+  const handleCustomerReport = (customer: Customer) => {
+    setSelectedCustomerForReport(customer);
+    setShowCustomerReport(true);
+  };
+
+  const handlePeriodicReport = () => {
+    setShowPeriodicReport(true);
+  };
+
+  const handleAddTransactionFromReport = (customerId: string, amount?: number, type?: 'credit' | 'debit', description?: string, date?: string, quantity?: number) => {
+    const customer = customers.find(c => c.id === customerId);
+    if (customer) {
+      setSelectedCustomer(customer);
+      setPresetTransactionType(type || null);
+      setShowAddTransaction(true);
+    }
+  };
+
   const requestContactsPermission = async () => {
     try {
       const { status } = await Contacts.requestPermissionsAsync();
@@ -358,7 +395,7 @@ export default function TabOneScreen() {
         }] : [],
         company: business?.name || 'Digital Khatabook',
         jobTitle: 'Customer',
-        notes: `Added from Digital Khatabook - Balance: ₹${customer.balance || 0}`
+        notes: `Added from Digital Khatabook - Balance: ₹${calculateCustomerBalance(customer.id)}`
       };
 
       const contactId = await Contacts.addContactAsync(contact);
@@ -386,20 +423,20 @@ export default function TabOneScreen() {
     },
     content: {
       flex: 1,
-      paddingHorizontal: 20,
+      paddingHorizontal: Platform.OS === 'web' ? 20 : 16,
     },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingVertical: 20,
-      paddingHorizontal: 4,
-      marginBottom: 16,
+      paddingVertical: Platform.OS === 'web' ? 20 : 16,
+      paddingHorizontal: Platform.OS === 'web' ? 4 : 2,
+      marginBottom: Platform.OS === 'web' ? 16 : 12,
       flexWrap: 'wrap',
-      gap: 12,
+      gap: Platform.OS === 'web' ? 12 : 8,
     },
     headerTitle: {
-      fontSize: isSmallScreen ? 20 : (Platform.OS === 'web' ? 28 : 24),
+      fontSize: Platform.OS === 'web' ? (isSmallScreen ? 20 : 28) : (isSmallScreen ? 18 : 22),
       fontWeight: '700',
       color: isDarkMode ? '#F1F5F9' : '#1E293B',
       letterSpacing: -0.5,
@@ -415,13 +452,13 @@ export default function TabOneScreen() {
     },
     summaryContainer: {
       flexDirection: 'row',
-      gap: 8,
-      marginBottom: 20,
+      gap: Platform.OS === 'web' ? 8 : 6,
+      marginBottom: Platform.OS === 'web' ? 20 : 16,
     },
     summaryCard: {
       flex: 1,
-      padding: 12,
-      borderRadius: 12,
+      padding: Platform.OS === 'web' ? 12 : 10,
+      borderRadius: Platform.OS === 'web' ? 12 : 10,
       alignItems: 'center',
       ...Platform.select({
         web: {
@@ -440,32 +477,32 @@ export default function TabOneScreen() {
       }),
     },
     summaryIcon: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
+      width: Platform.OS === 'web' ? 32 : 28,
+      height: Platform.OS === 'web' ? 32 : 28,
+      borderRadius: Platform.OS === 'web' ? 16 : 14,
       alignItems: 'center',
       justifyContent: 'center',
-      marginBottom: 6,
+      marginBottom: Platform.OS === 'web' ? 6 : 4,
     },
     summaryNumber: {
-      fontSize: 18,
+      fontSize: Platform.OS === 'web' ? 18 : 16,
       fontWeight: '700',
-      marginBottom: 4,
+      marginBottom: Platform.OS === 'web' ? 4 : 2,
     },
     summaryLabel: {
-      fontSize: 11,
+      fontSize: Platform.OS === 'web' ? 11 : 10,
       fontWeight: '500',
       textAlign: 'center',
     },
     headerButtons: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: Platform.OS === 'web' ? 8 : 6,
       flexShrink: 1,
     },
     settingsButton: {
-      padding: 12,
-      borderRadius: 12,
+      padding: Platform.OS === 'web' ? 12 : 10,
+      borderRadius: Platform.OS === 'web' ? 12 : 10,
       backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
       ...Platform.select({
         web: {
@@ -487,9 +524,9 @@ export default function TabOneScreen() {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: '#10B981',
-      paddingHorizontal: isSmallScreen ? 12 : 16,
-      paddingVertical: 10,
-      borderRadius: 10,
+      paddingHorizontal: Platform.OS === 'web' ? (isSmallScreen ? 12 : 16) : 10,
+      paddingVertical: Platform.OS === 'web' ? 10 : 8,
+      borderRadius: Platform.OS === 'web' ? 10 : 8,
       flexShrink: 1,
       minWidth: 0,
       ...Platform.select({
@@ -511,25 +548,25 @@ export default function TabOneScreen() {
     addButtonText: {
       color: '#FFFFFF',
       fontWeight: '600',
-      marginLeft: 6,
-      fontSize: isSmallScreen ? 12 : 14,
+      marginLeft: Platform.OS === 'web' ? 6 : 4,
+      fontSize: Platform.OS === 'web' ? (isSmallScreen ? 12 : 14) : 11,
       flexShrink: 1,
     },
     searchContainer: {
       marginTop: 0,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: Platform.OS === 'web' ? 8 : 6,
       flexWrap: 'wrap',
-      marginBottom: 16,
+      marginBottom: Platform.OS === 'web' ? 16 : 12,
     },
     searchInput: {
       flex: 1,
       paddingHorizontal: 0,
-      paddingVertical: 12,
+      paddingVertical: Platform.OS === 'web' ? 12 : 10,
       borderRadius: 0,
       borderWidth: 0,
-      fontSize: 15,
+      fontSize: Platform.OS === 'web' ? 15 : 14,
       backgroundColor: 'transparent',
       color: isDarkMode ? '#FFFFFF' : '#1F2937',
     },
@@ -537,8 +574,8 @@ export default function TabOneScreen() {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      borderRadius: 12,
-      paddingHorizontal: 12,
+      borderRadius: Platform.OS === 'web' ? 12 : 10,
+      paddingHorizontal: Platform.OS === 'web' ? 12 : 10,
       ...Platform.select({
         web: {
           boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)',
@@ -609,9 +646,9 @@ export default function TabOneScreen() {
       marginTop: 0,
     },
     customerCard: {
-      padding: 12,
-      borderRadius: 10,
-      marginBottom: 6,
+      padding: Platform.OS === 'web' ? 12 : 10,
+      borderRadius: Platform.OS === 'web' ? 10 : 8,
+      marginBottom: Platform.OS === 'web' ? 6 : 4,
       backgroundColor: isDarkMode ? '#374151' : '#FFFFFF',
       ...Platform.select({
         web: {
@@ -645,21 +682,21 @@ export default function TabOneScreen() {
       flex: 1,
     },
     customerName: {
-      fontSize: 15,
+      fontSize: Platform.OS === 'web' ? 15 : 14,
       fontWeight: '700',
       color: isDarkMode ? '#FFFFFF' : '#1F2937',
-      marginBottom: 3,
+      marginBottom: Platform.OS === 'web' ? 3 : 2,
       letterSpacing: -0.2,
     },
     customerPhone: {
-      fontSize: 13,
+      fontSize: Platform.OS === 'web' ? 13 : 12,
       color: isDarkMode ? '#9CA3AF' : '#6B7280',
       fontWeight: '400',
-      marginBottom: 2,
+      marginBottom: Platform.OS === 'web' ? 2 : 1,
     },
     customerCreator: {
-      fontSize: 11,
-      marginTop: 1,
+      fontSize: Platform.OS === 'web' ? 11 : 10,
+      marginTop: Platform.OS === 'web' ? 1 : 0,
       color: isDarkMode ? '#9CA3AF' : '#6B7280',
       fontWeight: '400',
     },
@@ -667,16 +704,16 @@ export default function TabOneScreen() {
       alignItems: 'flex-end',
     },
     customerAvatar: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
+      width: Platform.OS === 'web' ? 40 : 36,
+      height: Platform.OS === 'web' ? 40 : 36,
+      borderRadius: Platform.OS === 'web' ? 20 : 18,
       backgroundColor: isDarkMode ? '#334155' : '#F1F5F9',
       alignItems: 'center',
       justifyContent: 'center',
-      marginRight: 10,
+      marginRight: Platform.OS === 'web' ? 10 : 8,
     },
     avatarText: {
-      fontSize: 16,
+      fontSize: Platform.OS === 'web' ? 16 : 14,
       fontWeight: '700',
     },
     balanceContainer: {
@@ -702,13 +739,13 @@ export default function TabOneScreen() {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'flex-end',
-      gap: 8,
+      gap: Platform.OS === 'web' ? 8 : 6,
     },
     actionButton: {
-      padding: 6,
-      borderRadius: 6,
+      padding: Platform.OS === 'web' ? 6 : 5,
+      borderRadius: Platform.OS === 'web' ? 6 : 5,
       backgroundColor: isDarkMode ? '#4B5563' : '#F3F4F6',
-      marginLeft: 4,
+      marginLeft: Platform.OS === 'web' ? 4 : 3,
     },
     deleteButton: {
       backgroundColor: '#EF4444',
@@ -742,10 +779,10 @@ export default function TabOneScreen() {
     },
     modalContent: {
       backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF',
-      borderRadius: 20,
-      padding: 28,
+      borderRadius: Platform.OS === 'web' ? 20 : 16,
+      padding: Platform.OS === 'web' ? 28 : 20,
       width: '90%',
-      maxWidth: 420,
+      maxWidth: Platform.OS === 'web' ? 420 : 350,
       ...Platform.select({
         web: {
           boxShadow: '0 6px 24px rgba(0, 0, 0, 0.2)',
@@ -969,6 +1006,12 @@ export default function TabOneScreen() {
             >
               <Ionicons name="settings-outline" size={20} color={isDarkMode ? '#94A3B8' : '#64748B'} />
             </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.settingsButton, { backgroundColor: '#8B5CF6' }]} 
+              onPress={handlePeriodicReport}
+            >
+              <Ionicons name="bar-chart-outline" size={20} color="#FFFFFF" />
+            </TouchableOpacity>
             <TouchableOpacity style={styles.addButton} onPress={() => setShowAddCustomer(true)}>
               <Ionicons name="add" size={18} color="#FFFFFF" />
               <Text style={styles.addButtonText}>Add Customer</Text>
@@ -978,7 +1021,10 @@ export default function TabOneScreen() {
 
         {/* Summary Cards */}
         <View style={styles.summaryContainer}>
-          <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}>
+          <TouchableOpacity 
+            style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}
+            onPress={() => setShowAddTransaction(true)}
+          >
             <View style={[styles.summaryIcon, { backgroundColor: isDarkMode ? '#0F766E' : '#CCFBF1' }]}>
               <Ionicons name="people" size={16} color={isDarkMode ? '#FFFFFF' : '#0F766E'} />
             </View>
@@ -988,21 +1034,12 @@ export default function TabOneScreen() {
             <Text style={[styles.summaryLabel, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
               Total Customers
             </Text>
-          </View>
+          </TouchableOpacity>
           
-          <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}>
-            <View style={[styles.summaryIcon, { backgroundColor: isDarkMode ? '#059669' : '#D1FAE5' }]}>
-              <Ionicons name="trending-up" size={16} color={isDarkMode ? '#FFFFFF' : '#059669'} />
-            </View>
-            <Text style={[styles.summaryNumber, { color: isDarkMode ? '#FFFFFF' : '#1E293B' }]}>
-              {positiveBalanceCustomers}
-            </Text>
-            <Text style={[styles.summaryLabel, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
-              In Credit
-            </Text>
-          </View>
-          
-          <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}>
+          <TouchableOpacity 
+            style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}
+            onPress={() => setShowAddTransaction(true)}
+          >
             <View style={[styles.summaryIcon, { backgroundColor: isDarkMode ? '#DC2626' : '#FEE2E2' }]}>
               <Ionicons name="trending-down" size={16} color={isDarkMode ? '#FFFFFF' : '#DC2626'} />
             </View>
@@ -1010,9 +1047,24 @@ export default function TabOneScreen() {
               {negativeBalanceCustomers}
             </Text>
             <Text style={[styles.summaryLabel, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
-              In Debit
+              You Gave
             </Text>
-          </View>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}
+            onPress={() => setShowAddTransaction(true)}
+          >
+            <View style={[styles.summaryIcon, { backgroundColor: isDarkMode ? '#059669' : '#D1FAE5' }]}>
+              <Ionicons name="trending-up" size={16} color={isDarkMode ? '#FFFFFF' : '#059669'} />
+            </View>
+            <Text style={[styles.summaryNumber, { color: isDarkMode ? '#FFFFFF' : '#1E293B' }]}>
+              {positiveBalanceCustomers}
+            </Text>
+            <Text style={[styles.summaryLabel, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+              You Got
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {/* Search and Filter Bar */}
@@ -1051,9 +1103,14 @@ export default function TabOneScreen() {
           showsVerticalScrollIndicator={false}
         >
           {filteredCustomers.map((customer) => (
-            <View
+            <TouchableOpacity
               key={customer.id}
               style={[styles.customerCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}
+              onPress={() => {
+                setSelectedCustomer(customer);
+                setShowAddTransaction(true);
+              }}
+              activeOpacity={0.7}
             >
               <View style={styles.customerHeader}>
                 <View style={styles.customerInfo}>
@@ -1070,49 +1127,67 @@ export default function TabOneScreen() {
                       {customer.phone || 'No phone'}
                     </Text>
                     <Text style={[styles.customerCreator, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
-                      Added by {getUserName(customer.createdBy || '', user?.id)}
+                      {customer.createdBy ? `Added by ${getUserName(customer.createdBy, user?.id)}` : null}
                     </Text>
                   </View>
                 </View>
                 
                 <View style={styles.customerBalance}>
-                  <View style={[styles.balanceContainer, { backgroundColor: getBalanceColor(customer.balance || 0) + '20' }]}>
+                  <View style={[styles.balanceContainer, { backgroundColor: getBalanceColor(calculateCustomerBalance(customer.id)) + '20' }]}>
                     <Ionicons 
-                      name={getBalanceIcon(customer.balance || 0)} 
+                      name={getBalanceIcon(calculateCustomerBalance(customer.id))} 
                       size={16} 
-                      color={getBalanceColor(customer.balance || 0)} 
+                      color={getBalanceColor(calculateCustomerBalance(customer.id))} 
                     />
-                    <Text style={[styles.balanceText, { color: getBalanceColor(customer.balance || 0) }]}>
-                      ₹{Math.abs(customer.balance || 0).toLocaleString()}
+                    <Text style={[styles.balanceText, { color: getBalanceColor(calculateCustomerBalance(customer.id)) }]}>
+                      {calculateCustomerBalance(customer.id) > 0 ? '+' : calculateCustomerBalance(customer.id) < 0 ? '-' : null}₹{Math.abs(calculateCustomerBalance(customer.id)).toLocaleString()}
                     </Text>
                   </View>
-                  <Text style={[styles.balanceType, { color: getBalanceColor(customer.balance || 0) }]}>
-                    {(customer.balance || 0) > 0 ? 'CREDIT' : (customer.balance || 0) < 0 ? 'DEBIT' : 'ZERO'}
+                  <Text style={[styles.balanceType, { color: getBalanceColor(calculateCustomerBalance(customer.id)) }]}>
+                    {calculateCustomerBalance(customer.id) > 0 ? 'YOU GOT' : calculateCustomerBalance(customer.id) < 0 ? 'YOU GAVE' : 'ZERO'}
                   </Text>
                 </View>
               </View>
               
-              <View style={styles.customerActions}>
+              <View style={styles.customerActions} pointerEvents="auto">
+                <TouchableOpacity
+                  style={[styles.actionButton, { backgroundColor: '#3B82F6' }]}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    handleCustomerReport(customer);
+                  }}
+                >
+                  <Ionicons name="document-text-outline" size={16} color="#FFFFFF" />
+                </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.actionButton, { backgroundColor: isDarkMode ? '#334155' : '#F1F5F9' }]}
-                  onPress={() => handleEditCustomer(customer)}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    handleEditCustomer(customer);
+                  }}
                 >
                   <Ionicons name="create-outline" size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.actionButton, { backgroundColor: isDarkMode ? '#334155' : '#F1F5F9' }]}
-                  onPress={() => addCustomerToContacts(customer)}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    addCustomerToContacts(customer);
+                  }}
                 >
                   <Ionicons name="person-add-outline" size={16} color={isDarkMode ? '#94A3B8' : '#64748B'} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.actionButton, styles.deleteButton]}
-                  onPress={() => handleDeleteCustomer(customer)}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    handleDeleteCustomer(customer);
+                  }}
                 >
                   <Ionicons name="trash-outline" size={16} color="#FFFFFF" />
                 </TouchableOpacity>
               </View>
-            </View>
+            </TouchableOpacity>
           ))}
           
           {filteredCustomers.length === 0 && (
@@ -1304,14 +1379,19 @@ export default function TabOneScreen() {
       {/* Add Transaction Modal */}
       <AddTransactionModal
         visible={showAddTransaction}
-        onClose={() => setShowAddTransaction(false)}
+        onClose={() => {
+          setShowAddTransaction(false);
+          setPresetTransactionType(null);
+        }}
         onTransactionAdded={() => {
           setShowAddTransaction(false);
           setSelectedCustomer(null);
+          setPresetTransactionType(null);
         }}
         customer={selectedCustomer}
         customers={customers}
         onAddCustomer={() => setShowAddCustomer(true)}
+        presetType={presetTransactionType}
         onAddTransaction={handleAddTransaction}
       />
 
@@ -1332,7 +1412,7 @@ export default function TabOneScreen() {
         visible={showSettings}
         onClose={() => setShowSettings(false)}
         businessName={business?.name || 'My Business'}
-        businessPhone={business?.phone || ''}
+        businessPhone={business?.phone || 'No phone'}
       />
 
       {/* Filter Modal */}
@@ -1410,6 +1490,25 @@ export default function TabOneScreen() {
           onBusinessSwitch={handleBusinessSwitchComplete}
         />
       )}
+
+      {/* Customer Report Modal */}
+      <CustomerReportModal
+        visible={showCustomerReport}
+        onClose={() => setShowCustomerReport(false)}
+        customer={selectedCustomerForReport}
+        transactions={transactions}
+        onAddTransaction={handleAddTransactionFromReport}
+        businessName={business?.name || 'Business'}
+      />
+
+      {/* Periodic Report Modal */}
+      <PeriodicReportModal
+        visible={showPeriodicReport}
+        onClose={() => setShowPeriodicReport(false)}
+        customers={customers}
+        transactions={transactions}
+        businessName={business?.name || 'Business'}
+      />
     </SafeAreaView>
   );
 }

@@ -8,10 +8,7 @@ import {
   TextInput,
   Alert,
 } from 'react-native';
-// import { 
-//   X,
-// } from 'lucide-react-native';
-import Icon from "react-native-vector-icons/MaterialIcons";
+import { Ionicons } from '@expo/vector-icons';
 
 import { useTheme } from '@/hooks/useTheme';
 import { Customer } from '@/types/khatabook';
@@ -156,7 +153,7 @@ export default function EditCustomerModal({
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>Edit Customer</Text>
             <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-              <X size={24} />
+              <Ionicons name="close" size={24} color={isDarkMode ? '#FFFFFF' : '#1F2937'} />
             </TouchableOpacity>
           </View>
 

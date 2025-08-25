@@ -41,7 +41,7 @@ export const generateCustomerStatement = (
   } else {
     customerTransactions.forEach((transaction, index) => {
       const date = new Date(transaction.date || transaction.createdAt).toLocaleDateString('en-IN');
-      const type = transaction.type === 'credit' ? 'GAVE' : 'RECEIVED';
+      const type = transaction.type === 'credit' ? 'RECEIVED' : 'GAVE';
       const symbol = transaction.type === 'credit' ? '📤' : '📥';
       
       statement += `${index + 1}. ${symbol} ${type} ₹${(transaction.amount || 0)}\n`;
@@ -104,7 +104,7 @@ export const generateBusinessSummary = (
   summary += `💰 FINANCIAL OVERVIEW\n`;
   summary += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
   summary += `Total Given: ₹${(totalCredit || 0).toFixed(0)}\n`;
-  summary += `Total Received: ₹${(totalDebit || 0).toFixed(0)}\n`;
+  summary += `Total Collected: ₹${(totalDebit || 0).toFixed(0)}\n`;
   summary += `Net Balance: ₹${Math.abs(netBalance || 0).toFixed(0)}\n`;
   summary += `Status: ${netBalance >= 0 ? 'Will give in total' : 'Will receive in total'}\n\n`;
   
@@ -126,7 +126,7 @@ export const generateBusinessSummary = (
   } else {
     recentTransactions.forEach((transaction, index) => {
       const date = new Date(transaction.date || transaction.createdAt).toLocaleDateString('en-IN');
-      const type = transaction.type === 'credit' ? 'GAVE' : 'RECEIVED';
+      const type = transaction.type === 'credit' ? 'RECEIVED' : 'GAVE';
       const symbol = transaction.type === 'credit' ? '📤' : '📥';
       const customer = customers.find(c => c.id === transaction.customerId);
       const customerName = customer ? customer.name : 'Unknown Customer';

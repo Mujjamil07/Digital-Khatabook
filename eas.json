@@ -6,13 +6,15 @@
   "build": {
     "development": {
       "developmentClient": true,
-      "distribution": "internal"
+      "distribution": "internal",
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
       "android": {
         "buildType": "apk"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
@@ -26,7 +28,8 @@
         "cache": {
           "disabled": false
         }
-      }
+      },
+      "channel": "production"
     },
     "production-debug": {
       "android": {
@@ -35,7 +38,8 @@
         "env": {
           "EXPO_NO_CAPABILITY_SYNC": "1"
         }
-      }
+      },
+      "channel": "production-debug"
     },
     "production-simple": {
       "android": {
@@ -44,7 +48,8 @@
       },
       "env": {
         "EXPO_NO_CAPABILITY_SYNC": "1"
-      }
+      },
+      "channel": "production-simple"
     },
     "production-final": {
       "android": {
@@ -54,7 +59,8 @@
       "env": {
         "EXPO_NO_CAPABILITY_SYNC": "1",
         "EXPO_NO_GIT_STATUS": "1"
-      }
+      },
+      "channel": "production-final"
     },
     "preview-apk": {
       "android": {
@@ -62,7 +68,8 @@
         "env": {
           "EXPO_NO_CAPABILITY_SYNC": "1"
         }
-      }
+      },
+      "channel": "preview-apk"
     },
     "production-local": {
       "android": {
@@ -73,7 +80,8 @@
           "EXPO_NO_CAPABILITY_SYNC": "1",
           "EXPO_NO_GIT_STATUS": "1"
         }
-      }
+      },
+      "channel": "production-local"
     },
     "android-final": {
       "android": {
@@ -84,7 +92,8 @@
         "EXPO_NO_CAPABILITY_SYNC": "1",
         "EXPO_NO_GIT_STATUS": "1",
         "EAS_SKIP_AUTO_FINGERPRINT": "1"
-      }
+      },
+      "channel": "android-final"
     },
     "android-debug": {
       "android": {
@@ -94,7 +103,8 @@
       "env": {
         "EXPO_NO_CAPABILITY_SYNC": "1",
         "EXPO_NO_GIT_STATUS": "1"
-      }
+      },
+      "channel": "android-debug"
     }
   },
   "submit": {

@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import { Platform } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { TabBarIcon } from '@/components/TabBarIcon';
 
@@ -15,17 +16,26 @@ export default function TabLayout() {
           backgroundColor: isDarkMode ? '#374151' : '#FFFFFF',
           borderTopWidth: 1,
           borderTopColor: isDarkMode ? '#4B5563' : '#E5E7EB',
-          paddingBottom: 2,
-          paddingTop: 2,
-          height: 55,
+          paddingBottom: Platform.OS === 'web' ? 4 : 6,
+          paddingTop: Platform.OS === 'web' ? 4 : 6,
+          height: Platform.OS === 'web' ? 60 : 65,
+          elevation: 8,
+          shadowColor: '#000',
+          shadowOffset: {
+            width: 0,
+            height: -2,
+          },
+          shadowOpacity: 0.1,
+          shadowRadius: 4,
         },
         tabBarLabelStyle: {
-          fontSize: 8,
-          fontWeight: '500',
-          marginTop: -2,
+          fontSize: Platform.OS === 'web' ? 10 : 11,
+          fontWeight: '600',
+          marginTop: Platform.OS === 'web' ? 0 : 2,
+          textAlign: 'center',
         },
         tabBarIconStyle: {
-          marginBottom: -2,
+          marginBottom: Platform.OS === 'web' ? 0 : 2,
         },
 
       }}>

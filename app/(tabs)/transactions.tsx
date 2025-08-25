@@ -59,6 +59,8 @@ export default function TransactionsScreen() {
   };
 
   const handleDeleteTransaction = (transaction: Transaction) => {
+    console.log('🔍 DEBUG: handleDeleteTransaction called with transaction:', transaction.id);
+    
     const customer = customers.find(c => c.id === transaction.customerId);
     const customerName = customer ? customer.name : 'Unknown Customer';
     
@@ -74,14 +76,17 @@ export default function TransactionsScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
+            console.log('🔍 DEBUG: Delete confirmed, calling deleteTransaction');
             try {
               const result = await deleteTransaction(transaction.id);
+              console.log('🔍 DEBUG: deleteTransaction result:', result);
               if (result.success) {
                 Alert.alert('Success', 'Transaction deleted successfully');
               } else {
                 Alert.alert('Error', result.error || 'Failed to delete transaction');
               }
             } catch (error) {
+              console.error('🔍 DEBUG: handleDeleteTransaction error:', error);
               Alert.alert('Error', 'An unexpected error occurred');
             }
           },
@@ -125,10 +130,10 @@ export default function TransactionsScreen() {
   const totalTransactions = transactions.length;
   const totalCredits = transactions
     .filter(t => t.type === 'credit')
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + t.amount * (t.quantity || 1), 0);
   const totalDebits = transactions
     .filter(t => t.type === 'debit')
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + t.amount * (t.quantity || 1), 0);
   const netBalance = totalCredits - totalDebits;
 
   // Function to get transaction type color
@@ -163,7 +168,7 @@ export default function TransactionsScreen() {
     },
     content: {
       flex: 1,
-      paddingHorizontal: 20,
+      paddingHorizontal: Platform.OS === 'web' ? 20 : 16,
     },
     loadingContainer: {
       flex: 1,
@@ -174,15 +179,15 @@ export default function TransactionsScreen() {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingVertical: 20,
-      paddingHorizontal: 4,
-      marginBottom: 16,
+      paddingVertical: Platform.OS === 'web' ? 20 : 16,
+      paddingHorizontal: Platform.OS === 'web' ? 4 : 2,
+      marginBottom: Platform.OS === 'web' ? 16 : 12,
     },
     headerLeft: {
       flex: 1,
     },
     headerTitle: {
-      fontSize: isSmallScreen ? 20 : (Platform.OS === 'web' ? 28 : 24),
+      fontSize: Platform.OS === 'web' ? (isSmallScreen ? 20 : 28) : (isSmallScreen ? 18 : 22),
       fontWeight: '700',
       color: isDarkMode ? '#F1F5F9' : '#1E293B',
       letterSpacing: -0.5,
@@ -190,13 +195,13 @@ export default function TransactionsScreen() {
 
     summaryContainer: {
       flexDirection: 'row',
-      gap: 12,
-      marginBottom: 20,
+      gap: Platform.OS === 'web' ? 12 : 8,
+      marginBottom: Platform.OS === 'web' ? 20 : 16,
     },
     summaryCard: {
       flex: 1,
-      padding: 16,
-      borderRadius: 16,
+      padding: Platform.OS === 'web' ? 16 : 12,
+      borderRadius: Platform.OS === 'web' ? 16 : 12,
       alignItems: 'center',
       ...Platform.select({
         web: {
@@ -215,32 +220,32 @@ export default function TransactionsScreen() {
       }),
     },
     summaryIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
+      width: Platform.OS === 'web' ? 40 : 32,
+      height: Platform.OS === 'web' ? 40 : 32,
+      borderRadius: Platform.OS === 'web' ? 20 : 16,
       alignItems: 'center',
       justifyContent: 'center',
-      marginBottom: 8,
+      marginBottom: Platform.OS === 'web' ? 8 : 6,
     },
     summaryNumber: {
-      fontSize: 16,
+      fontSize: Platform.OS === 'web' ? 16 : 14,
       fontWeight: '700',
-      marginBottom: 4,
+      marginBottom: Platform.OS === 'web' ? 4 : 2,
     },
     summaryLabel: {
-      fontSize: 12,
+      fontSize: Platform.OS === 'web' ? 12 : 11,
       fontWeight: '500',
       textAlign: 'center',
-      minHeight: 16,
-      lineHeight: 16,
+      minHeight: Platform.OS === 'web' ? 16 : 14,
+      lineHeight: Platform.OS === 'web' ? 16 : 14,
     },
     transactionList: {
       flex: 1,
     },
     transactionCard: {
-      padding: 12,
-      borderRadius: 10,
-      marginBottom: 6,
+      padding: Platform.OS === 'web' ? 12 : 10,
+      borderRadius: Platform.OS === 'web' ? 10 : 8,
+      marginBottom: Platform.OS === 'web' ? 6 : 4,
       ...Platform.select({
         web: {
           boxShadow: '0 1px 4px rgba(0, 0, 0, 0.08)',
@@ -381,29 +386,29 @@ export default function TransactionsScreen() {
 
         {/* Summary Cards */}
         <View style={styles.summaryContainer}>
-          <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}>
-            <View style={[styles.summaryIcon, { backgroundColor: isDarkMode ? '#059669' : '#D1FAE5' }]}>
-              <Ionicons name="trending-up" size={20} color={isDarkMode ? '#FFFFFF' : '#059669'} />
-            </View>
-            <Text style={[styles.summaryNumber, { color: isDarkMode ? '#FFFFFF' : '#1E293B' }]}>
-              ₹{formatAmount(totalCredits)}
-            </Text>
-            <Text style={[styles.summaryLabel, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
-              Total Credits
-            </Text>
-          </View>
-          
-          <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}>
-            <View style={[styles.summaryIcon, { backgroundColor: isDarkMode ? '#DC2626' : '#FEE2E2' }]}>
-              <Ionicons name="trending-down" size={20} color={isDarkMode ? '#FFFFFF' : '#DC2626'} />
-            </View>
-            <Text style={[styles.summaryNumber, { color: isDarkMode ? '#FFFFFF' : '#1E293B' }]}>
-              ₹{formatAmount(totalDebits)}
-            </Text>
-            <Text style={[styles.summaryLabel, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
-              Total Debits
-            </Text>
-          </View>
+                     <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}>
+             <View style={[styles.summaryIcon, { backgroundColor: isDarkMode ? '#DC2626' : '#FEE2E2' }]}>
+               <Ionicons name="trending-down" size={20} color={isDarkMode ? '#FFFFFF' : '#DC2626'} />
+             </View>
+             <Text style={[styles.summaryNumber, { color: isDarkMode ? '#FFFFFF' : '#1F293B' }]}>
+               ₹{formatAmount(totalDebits)}
+             </Text>
+             <Text style={[styles.summaryLabel, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+               Total Give
+             </Text>
+           </View>
+           
+           <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}>
+             <View style={[styles.summaryIcon, { backgroundColor: isDarkMode ? '#059669' : '#D1FAE5' }]}>
+               <Ionicons name="trending-up" size={20} color={isDarkMode ? '#FFFFFF' : '#059669'} />
+             </View>
+             <Text style={[styles.summaryNumber, { color: isDarkMode ? '#FFFFFF' : '#1F293B' }]}>
+               ₹{formatAmount(totalCredits)}
+             </Text>
+             <Text style={[styles.summaryLabel, { color: isDarkMode ? '#94A3B8' : '#64748B' }]}>
+               Total Got
+             </Text>
+           </View>
           
           <View style={[styles.summaryCard, { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' }]}>
             <View style={[styles.summaryIcon, { backgroundColor: isDarkMode ? '#0F766E' : '#CCFBF1' }]}>
@@ -423,7 +428,13 @@ export default function TransactionsScreen() {
           style={styles.transactionList}
           showsVerticalScrollIndicator={false}
         >
-          {transactions.map((transaction) => {
+          {transactions
+            .sort((a, b) => {
+              const dateA = new Date(a.date || a.createdAt).getTime();
+              const dateB = new Date(b.date || b.createdAt).getTime();
+              return dateB - dateA; // Latest first
+            })
+            .map((transaction) => {
             const customer = customers.find(c => c.id === transaction.customerId);
             const customerName = customer ? customer.name : 'Unknown Customer';
             
@@ -462,16 +473,17 @@ export default function TransactionsScreen() {
                         color={getTransactionTypeColor(transaction.type)} 
                       />
                       <Text style={[styles.amountText, { color: getTransactionTypeColor(transaction.type) }]}>
-                        ₹{formatAmount(transaction.amount)}
+                        {transaction.type === 'credit' ? '+' : '-'}₹{formatAmount(transaction.amount)}
+                        {transaction.quantity && ` x ${transaction.quantity} = ₹${formatAmount(transaction.amount * transaction.quantity)}`}
                       </Text>
                     </View>
                     <Text style={[styles.transactionType, { color: getTransactionTypeColor(transaction.type) }]}>
-                      {transaction.type.toUpperCase()}
+                      {transaction.type === 'credit' ? 'YOU GOT' : 'YOU GAVE'}
                     </Text>
                   </View>
                 </View>
                 
-                <View style={styles.transactionActions}>
+                <View style={styles.transactionActions} pointerEvents="auto">
                   <TouchableOpacity
                     style={[styles.actionButton, { backgroundColor: isDarkMode ? '#334155' : '#F1F5F9' }]}
                     onPress={() => handleEditTransaction(transaction)}
@@ -480,7 +492,11 @@ export default function TransactionsScreen() {
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.actionButton, styles.deleteButton]}
-                    onPress={() => handleDeleteTransaction(transaction)}
+                    onPress={() => {
+                      console.log('🔍 DEBUG: Delete button pressed for transaction:', transaction.id);
+                      handleDeleteTransaction(transaction);
+                    }}
+                    activeOpacity={0.7}
                   >
                     <Ionicons name="trash-outline" size={14} color="#FFFFFF" />
                   </TouchableOpacity>

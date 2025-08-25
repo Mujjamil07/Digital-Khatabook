@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as Updates from 'expo-updates';
 import { useFrameworkReady } from '@/hooks/useFrameworkReady';
 import { useAuth } from '@/hooks/useAuth';
 import { useBusiness } from '@/hooks/useBusiness';
@@ -157,6 +158,36 @@ function AppContent() {
       }
     }, [authLoading, user]);
 
+    // Check for app updates
+    useEffect(() => {
+      const checkForUpdates = async () => {
+        try {
+          if (Updates.isEnabled) {
+            const update = await Updates.checkForUpdateAsync();
+            if (update.isAvailable) {
+              await Updates.fetchUpdateAsync();
+              Alert.alert(
+                'Update Available',
+                'A new version is ready. Restart the app to apply the update.',
+                [
+                  { text: 'Later', style: 'cancel' },
+                  { 
+                    text: 'Restart Now', 
+                    onPress: () => Updates.reloadAsync() 
+                  }
+                ]
+              );
+            }
+          }
+        } catch (error) {
+          console.log('Update check failed:', error);
+        }
+      };
+
+      // Check for updates when app starts
+      checkForUpdates();
+    }, []);
+
     // Force refresh user data when business is null but user has currentBusinessId
     useEffect(() => {
       try {
@@ -178,7 +209,7 @@ function AppContent() {
         <View style={[styles.errorContainer, { backgroundColor: isDarkMode ? '#1F2937' : '#F9FAFB' }]}>
           <Text style={[styles.errorTitle, { color: isDarkMode ? '#FFFFFF' : '#000000' }]}>Error</Text>
           <Text style={[styles.errorMessage, { color: isDarkMode ? '#CCCCCC' : '#666666' }]}>
-            {appError || ''}
+            {appError || 'An unknown error occurred'}
           </Text>
         </View>
       );

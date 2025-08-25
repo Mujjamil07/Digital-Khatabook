@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/useTheme';
 import { Customer, Transaction } from '@/types/khatabook';
 import { CalculationService, CalculationResult } from '@/utils/calculationService';
+import Calendar from './Calendar';
 
 
 interface AddTransactionModalProps {
@@ -26,6 +27,7 @@ interface AddTransactionModalProps {
   customer?: Customer | null;
   customers: Customer[];
   onAddCustomer: () => void;
+  presetType?: 'credit' | 'debit' | null;
   onAddTransaction: (
     customerId: string,
     amount: number,
@@ -43,6 +45,7 @@ export default function AddTransactionModal({
   customer,
   customers,
   onAddCustomer,
+  presetType,
   onAddTransaction,
 }: AddTransactionModalProps) {
   const { isDarkMode } = useTheme();
@@ -98,6 +101,13 @@ export default function AddTransactionModal({
     }
   }, [customer]);
 
+  // Set preset transaction type when modal opens
+  useEffect(() => {
+    if (visible && presetType) {
+      setType(presetType);
+    }
+  }, [visible, presetType]);
+
   // Reset form fields when customer changes
   useEffect(() => {
     setAmount('');
@@ -115,12 +125,21 @@ export default function AddTransactionModal({
       setQuantity('');
       setDescription('');
       setType('credit');
-      setDate(new Date());
+      setDate(new Date()); // Reset to current date when modal closes
       setSelectedCustomer(customer || null);
       setCalculatedResult(null);
       setCustomerSearch('');
     }
   }, [visible, customer]);
+
+  // Reset date to current date when modal opens
+  useEffect(() => {
+    if (visible) {
+      setDate(new Date()); // Always reset to current date when modal opens
+    }
+  }, [visible]);
+
+
 
   // Auto-calculate when base amount or quantity changes
   useEffect(() => {
@@ -235,11 +254,17 @@ export default function AddTransactionModal({
       // Safe date handling for native platforms
       const safeDate = !isNaN(date.getTime()) ? date.toISOString() : new Date().toISOString();
       
+      // Add quantity information to description if quantity is provided
+      let finalDescription = description.trim();
+      if (quantityValue && quantityValue >= 1) {
+        finalDescription = finalDescription ? `${finalDescription} (Qty: ${quantityValue})` : `Qty: ${quantityValue}`;
+      }
+
       const result = await onAddTransaction(
         selectedCustomer.id,
         Number(amount),
         type,
-        description.trim(),
+        finalDescription,
         safeDate,
         quantityValue
       );
@@ -873,35 +898,35 @@ export default function AddTransactionModal({
                   <TouchableOpacity
                     style={[
                       styles.typeButton,
-                      type === 'credit' ? styles.typeButtonActive : styles.typeButtonInactive,
-                    ]}
-                    onPress={() => setType('credit')}
-                  >
-                                         <Ionicons name="add" size={16} color={type === 'credit' ? '#FFFFFF' : (isDarkMode ? '#9CA3AF' : '#6B7280')} />
-                    <Text
-                      style={[
-                        styles.typeButtonText,
-                        type === 'credit' ? styles.typeButtonTextActive : styles.typeButtonTextInactive,
-                      ]}
-                    >
-                      Credit
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[
-                      styles.typeButton,
                       type === 'debit' ? { backgroundColor: '#EF4444' } : styles.typeButtonInactive,
                     ]}
                     onPress={() => setType('debit')}
                   >
-                                         <Ionicons name="remove" size={16} color={type === 'debit' ? '#FFFFFF' : (isDarkMode ? '#9CA3AF' : '#6B7280')} />
+                                         <Ionicons name="trending-down" size={16} color={type === 'debit' ? '#FFFFFF' : (isDarkMode ? '#9CA3AF' : '#6B7280')} />
                     <Text
                       style={[
                         styles.typeButtonText,
                         type === 'debit' ? styles.typeButtonTextActive : styles.typeButtonTextInactive,
                       ]}
                     >
-                      Debit
+                      You Gave
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.typeButton,
+                      type === 'credit' ? styles.typeButtonActive : styles.typeButtonInactive,
+                    ]}
+                    onPress={() => setType('credit')}
+                  >
+                                         <Ionicons name="trending-up" size={16} color={type === 'credit' ? '#FFFFFF' : (isDarkMode ? '#9CA3AF' : '#6B7280')} />
+                    <Text
+                      style={[
+                        styles.typeButtonText,
+                        type === 'credit' ? styles.typeButtonTextActive : styles.typeButtonTextInactive,
+                      ]}
+                    >
+                      You Got
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -1054,57 +1079,17 @@ export default function AddTransactionModal({
         </View>
       </Modal>
 
-      {/* Date Picker Modal - Temporarily disabled for native crash testing */}
-      {showDatePicker && (
-        <Modal
-          visible={showDatePicker}
-          animationType="slide"
-          transparent={true}
-          onRequestClose={() => setShowDatePicker(false)}
-        >
-          <View style={styles.datePickerModal}>
-            <View style={styles.datePickerContent}>
-              <View style={styles.datePickerHeader}>
-                <Text style={styles.datePickerTitle}>Select Date</Text>
-                <TouchableOpacity onPress={() => setShowDatePicker(false)}>
-                  <Ionicons name="close" size={24} color={isDarkMode ? '#9CA3AF' : '#6B7280'} />
-                </TouchableOpacity>
-              </View>
-              
-              <TextInput
-                style={styles.input}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor={isDarkMode ? '#9CA3AF' : '#6B7280'}
-                value={!isNaN(date.getTime()) ? date.toISOString().split('T')[0] : new Date().toISOString().split('T')[0]}
-                onChangeText={(text) => {
-                  // Safe date parsing with validation
-                  if (text && text.trim()) {
-                    const newDate = new Date(text);
-                    if (!isNaN(newDate.getTime())) {
-                      setDate(newDate);
-                    }
-                  }
-                }}
-              />
-              
-              <View style={styles.datePickerButtons}>
-                <TouchableOpacity
-                  style={[styles.datePickerButton, styles.datePickerButtonCancel]}
-                  onPress={() => setShowDatePicker(false)}
-                >
-                  <Text style={styles.datePickerButtonTextCancel}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.datePickerButton, styles.datePickerButtonConfirm]}
-                  onPress={() => setShowDatePicker(false)}
-                >
-                  <Text style={styles.datePickerButtonTextConfirm}>Confirm</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      )}
+      {/* Calendar Component */}
+      <Calendar
+        visible={showDatePicker}
+        onClose={() => setShowDatePicker(false)}
+        onDateSelect={(selectedDate) => {
+          setDate(selectedDate);
+          setShowDatePicker(false);
+        }}
+        selectedDate={date}
+        title="Select Transaction Date"
+      />
     </>
   );
 }
